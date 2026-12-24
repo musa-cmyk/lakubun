@@ -8,7 +8,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
 import com.musacmyk.lakubun.ingat.Pengingat
@@ -28,7 +27,7 @@ class PotretTest {
     private fun foto(nama: String) { Thread.sleep(1200); hp.executeShellCommand("screencap -p /sdcard/Download/uji/potret-$nama.png") }
 
     private fun ketuk(teks: String) {
-        val o = hp.wait(Until.findObject(By.text(teks)), 20_000)
+        val o = hp.cari(By.text(teks))
         assertNotNull(teks, o)
         o.click()
     }
@@ -58,7 +57,11 @@ class PotretTest {
         nm.cancelAll()
         isi(dataContoh(false))
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        Thread.sleep(5000) // pembuka
         ketuk("Catat sekarang")
+        hp.cari(By.clazz("android.widget.EditText"))!!.click()
+        hp.executeShellCommand("input text 195000")
+        ketuk("Hujan")
         foto("catat")
         hp.pressBack()
         Pengingat.tanya(c, Hari.jualan(LocalDateTime.now()))
@@ -68,7 +71,8 @@ class PotretTest {
         nm.cancelAll()
         isi(dataContoh(true))
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        assertNotNull(hp.wait(Until.findObject(By.text("Lihat rincian")), 20_000))
+        assertNotNull(hp.cari(By.text("Lihat rincian")))
+        Thread.sleep(5000)
         foto("beranda")
         ketuk("Laporan")
         foto("laporan")
@@ -76,7 +80,8 @@ class PotretTest {
         foto("untung")
         hp.executeShellCommand("cmd uimode night yes")
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        assertNotNull(hp.wait(Until.findObject(By.text("Lihat rincian")), 20_000))
+        assertNotNull(hp.cari(By.text("Lihat rincian")))
+        Thread.sleep(5000)
         foto("gelap")
         hp.executeShellCommand("cmd uimode night no")
         isi(IsiBuku.kosong())
