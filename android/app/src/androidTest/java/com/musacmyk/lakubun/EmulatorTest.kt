@@ -1,0 +1,131 @@
+package com.musacmyk.lakubun
+
+import android.app.NotificationManager
+import android.app.RemoteInput
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.musacmyk.lakubun.data.Buku
+import com.musacmyk.lakubun.data.Hari
+import com.musacmyk.lakubun.data.IsiBuku
+import com.musacmyk.lakubun.ingat.Pengingat
+import com.musacmyk.lakubun.standar.Bagikan
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+@RunWith(AndroidJUnit4::class)
+class EmulatorTest {
+    @get:Rule val izin: GrantPermissionRule = if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(android.Manifest.permission.POST_NOTIFICATIONS) else GrantPermissionRule.grant()
+    private val c: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val hp = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val nm = c.getSystemService(NotificationManager::class.java)
+    private val hari get() = Hari.jualan(LocalDateTime.now())
+
+    @Before fun kosongkan() {
+        nm.cancelAll()
+        val isi = c.buku.muat()
+        c.buku.simpan(IsiBuku.kosong(), isi.rev)
+        hp.executeShellCommand("mkdir -p /sdcard/Download/uji")
+    }
+
+    private fun foto(nama: String) { Thread.sleep(900); hp.executeShellCommand("screencap -p /sdcard/Download/uji/$nama.png") }
+
+    private fun tunggu(teks: String) = hp.wait(Until.findObject(By.textContains(teks)), 20_000).also { if (it == null) foto("gagal-${teks.take(12).replace(' ', '-')}") }
+
+    private fun bukaAplikasi() = c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+
+    private fun sampai(syarat: () -> Boolean): Boolean { repeat(50) { if (syarat()) return true; Thread.sleep(200) }; return false }
+
+    private fun notif() = nm.activeNotifications.firstOrNull { it.packageName == c.packageName }?.notification
+
+    private fun jawab(teks: String) {
+        assertTrue(sampai { notif()?.actions?.firstOrNull()?.remoteInputs != null })
+        val aksi = notif()!!.actions[0]
+        val i = Intent()
+        RemoteInput.addResultsToIntent(aksi.remoteInputs, i, Bundle().apply { putCharSequence(aksi.remoteInputs[0].resultKey, teks) })
+        aksi.actionIntent.send(c, 0, i)
+    }
+
+    @Test fun jawaban_notifikasi_tersimpan() {
+        Pengingat.tanya(c, hari)
+        hp.openNotification()
+        foto("1-notifikasi")
+        jawab("195")
+        assertTrue(sampai { IsiBuku.ada(c.buku.muat().data, hari) })
+        assertEquals(195_000L, c.buku.muat().data.getJSONObject("rec").getJSONObject(hari.toString()).getLong("tot"))
+        assertTrue(sampai { notif()?.extras?.getString("android.title") == "Tersimpan Rp195.000" })
+        foto("2-tersimpan")
+        hp.pressBack()
+    }
+
+    @Test fun jawaban_aneh_ditanya_ulang() {
+        Pengingat.tanya(c, hari)
+        jawab("banyak")
+        assertTrue(sampai { notif()?.extras?.getString("android.text")?.contains("belum terbaca") == true })
+        assertFalse(IsiBuku.ada(c.buku.muat().data, hari))
+    }
+
+    @Test fun hari_berisi_tidak_ditanya_dan_tidak_ditimpa() {
+        c.buku.tambah(hari, 100_000)
+        Pengingat.atur(c, true, LocalTime.of(20, 0))
+        Pengingat.berbunyi(c, Pengingat.Waktu.TUTUP)
+        Thread.sleep(1000)
+        assertEquals(null, notif())
+        Pengingat.tanya(c, hari)
+        jawab("50")
+        assertTrue(sampai { notif()?.extras?.getString("android.title") == "Hari itu sudah tercatat" })
+        assertEquals(100_000L, c.buku.muat().data.getJSONObject("rec").getJSONObject(hari.toString()).getLong("tot"))
+    }
+
+    @Test fun alarm_terpasang_dan_mati() {
+        Pengingat.atur(c, true, LocalTime.of(20, 0))
+        assertTrue(hp.executeShellCommand("dumpsys alarm").contains("com.musacmyk.lakubun/.ingat.PenerimaAlarm"))
+        Pengingat.berbunyi(c, Pengingat.Waktu.TUTUP)
+        assertTrue(sampai { notif() != null })
+        Pengingat.atur(c, false, LocalTime.of(20, 0))
+    }
+
+    @Test fun halaman_mencatat_dan_ikut_berubah() {
+        bukaAplikasi()
+        assertNotNull(tunggu("Catat sekarang"))
+        foto("3-beranda")
+        // Jawaban dari notifikasi selagi halaman terbuka langsung terlihat.
+        c.buku.tambah(hari, 195_000)
+        assertNotNull(tunggu("Lihat rincian"))
+        foto("4-terisi")
+        assertNotNull(tunggu("Atur jam"))
+        hp.findObject(By.textContains("Atur jam")).click()
+        assertNotNull(tunggu("Nyalakan pengingat"))
+        foto("5-pengingat")
+        hp.pressBack()
+        assertNotNull(tunggu("Lihat rincian"))
+    }
+
+    @Test fun revisi_lama_ditolak() {
+        val rev = c.buku.muat().rev
+        c.buku.tambah(hari, 1_000)
+        assertEquals(Buku.BENTROK, c.buku.simpan(IsiBuku.kosong(), rev))
+        assertTrue(IsiBuku.ada(c.buku.muat().data, hari))
+    }
+
+    @Test fun apk_yang_dikirim_sama_persis() {
+        assertArrayEquals(File(c.applicationInfo.sourceDir).readBytes(), Bagikan.salinApk(c, "uji").readBytes())
+    }
+}

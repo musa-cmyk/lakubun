@@ -1,0 +1,110 @@
+name: Lakubun Android
+
+on:
+  push:
+    branches: [ main, "feat/**" ]
+    paths-ignore: [ "**.md", "meta/**" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Cek rahasia di kode
+        run: bash uji/cek-rahasia.sh .
+      - name: Uji halaman
+        run: |
+          pip install -q playwright
+          playwright install --with-deps chromium
+          python3 uji/web_test.py
+      - name: Siapkan kunci tanda tangan
+        env:
+          KS: ${{ secrets.LAKUBUN_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/lakubun.p12"
+            echo "LAKUBUN_KEYSTORE=$RUNNER_TEMP/lakubun.p12" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "::error::LAKUBUN_KEYSTORE_B64 belum diisi."; exit 1
+          else
+            echo "::warning::LAKUBUN_KEYSTORE_B64 belum diisi, memakai kunci debug."
+          fi
+      - name: Uji logika dan build
+        working-directory: android
+        env:
+          LAKUBUN_KEY_PASS: ${{ secrets.LAKUBUN_KEY_PASS }}
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PbuildNumber=${{ github.run_number }}
+      - name: Periksa APK
+        run: |
+          mkdir -p out isi
+          cp android/app/build/outputs/apk/release/app-release.apk out/Lakubun.apk
+          unzip -q out/Lakubun.apk -d isi && bash uji/cek-rahasia.sh isi
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/Lakubun.apk | tee sertifikat.txt
+          if [ -n "$LAKUBUN_KEYSTORE" ]; then grep -q "CN=musa-cmyk" sertifikat.txt; fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out/Lakubun.apk }
+
+  emulator:
+    name: Uji di emulator
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 30, 34 ]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          working-directory: android
+          script: bash ../uji/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hasil-uji-${{ matrix.api }}
+          path: |
+            hasil-uji
+            android/app/build/reports
+
+  rilis:
+    name: Terbitkan pra-rilis
+    needs: [ apk, emulator ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.10.${{ github.run_number }}
+          name: Lakubun v0.10.${{ github.run_number }} (uji coba)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Pasang: unduh Lakubun.apk, buka di HP, lalu izinkan "Instal dari sumber ini". Catatan lama tidak hilang.
+          files: out/Lakubun.apk
