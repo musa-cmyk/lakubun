@@ -111,6 +111,7 @@ class EmulatorTest {
         assertNotNull(tunggu("Lihat rincian"))
         foto("4-terisi")
         bukaAplikasi() // WebView di emulator Android 16 tidak melaporkan kartu yang baru muncul ke alat uji
+        Thread.sleep(5000) // pembuka
         assertNotNull(tunggu("Atur jam"))
         hp.cari(By.textContains("Atur jam"))!!.click()
         assertNotNull(tunggu("Nyalakan pengingat"))
