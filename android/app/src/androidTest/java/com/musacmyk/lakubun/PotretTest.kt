@@ -29,7 +29,7 @@ class PotretTest {
     private fun ketuk(teks: String) {
         val o = hp.cari(By.text(teks))
         assertNotNull(teks, o)
-        o.click()
+        o!!.click()
     }
 
     private fun dataContoh(denganHariIni: Boolean): JSONObject {
