@@ -96,7 +96,8 @@ class EmulatorTest {
 
     @Test fun alarm_terpasang_dan_mati() {
         Pengingat.atur(c, true, LocalTime.of(20, 0))
-        assertTrue(hp.executeShellCommand("dumpsys alarm").contains("com.musacmyk.lakubun/.ingat.PenerimaAlarm"))
+        val alarm = hp.executeShellCommand("dumpsys alarm")
+        for (w in Pengingat.Waktu.entries) assertTrue(w.name, alarm.contains("*walarm*:${w.name}"))
         Pengingat.berbunyi(c, Pengingat.Waktu.TUTUP)
         assertTrue(sampai { notif() != null })
         Pengingat.atur(c, false, LocalTime.of(20, 0))
