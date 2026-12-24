@@ -2,7 +2,7 @@
 
 Catatan penjualan harian untuk pedagang kecil. Cukup jawab "Hari ini dapat berapa?" setiap tutup jualan, langsung dari notifikasi.
 
-> Masih versi uji coba, ditujukan dulu untuk pedagang es teh.
+> Versi pertama ditujukan untuk pedagang es teh. Jenis usaha lain menyusul.
 
 ## Isi
 
@@ -16,14 +16,14 @@ Semua catatan tersimpan di HP. Internet hanya dipakai untuk mengambil info dan m
 
 ## Pasang
 
-Unduh `Lakubun.apk` dari [Releases](https://github.com/musa-cmyk/lakubun/releases), buka di HP Android 8 ke atas, lalu izinkan "Instal dari sumber ini". Versi baru dipasang di atas versi lama tanpa menghapus catatan.
+[Unduh Lakubun.apk](https://github.com/musa-cmyk/lakubun/releases/latest/download/Lakubun.apk), buka di HP Android 8 ke atas, lalu izinkan "Instal dari sumber ini". Versi baru dipasang di atas versi lama tanpa menghapus catatan.
 
 ## Untuk pengembang
 
 - Tampilan dan hitungan: `android/app/src/main/assets/web/index.html`, satu halaman tanpa kerangka kerja.
 - Android (Kotlin): `Buku` menyimpan catatan, `Pengingat` mengatur alarm dan notifikasi, `Standar` mengurus info dan update, `MainActivity.Jembatan` menghubungkan halaman.
 - Uji halaman: `python3 uji/web_test.py` (perlu Playwright). Uji Android: `cd android && ./gradlew :app:testDebugUnitTest`.
-- Setiap push ke `main` menerbitkan pra-rilis `v0.10.N`. Perlu secret `LAKUBUN_KEYSTORE_B64` (PKCS12, alias `lakubun`, di-base64) dan `LAKUBUN_KEY_PASS`.
+- Setiap push ke `main` menerbitkan rilis `v1.0.N`. Perlu secret `LAKUBUN_KEYSTORE_B64` (PKCS12, alias `lakubun`, di-base64) dan `LAKUBUN_KEY_PASS`.
 - Pengumuman di lonceng ditulis di `meta/info.json`. Tipe `penting` muncul sekali sebagai jendela.
 
 ## Dukung proyek ini

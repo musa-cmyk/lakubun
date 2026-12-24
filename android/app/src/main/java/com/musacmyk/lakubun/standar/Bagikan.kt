@@ -18,7 +18,7 @@ object Bagikan {
 
     fun teks(c: Context, isi: String) = kirim(c, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, isi))
 
-    fun link(c: Context) = teks(c, "Lakubun: catat penjualan harian dengan mudah, cukup satu angka sehari.\n\nUnduh: ${Standar.linkUnduh(c)}\n\nBuka berkasnya, lalu izinkan \"Instal dari sumber ini\".")
+    fun link(c: Context) = teks(c, "Lakubun: catat penjualan harian dengan mudah, cukup satu angka sehari.\n\nUnduh: ${StandarConfig.UNDUH}\n\nBuka berkasnya, lalu izinkan \"Instal dari sumber ini\".")
 
     fun ukuranApk(c: Context): Long = File(c.applicationInfo.sourceDir).length()
 
