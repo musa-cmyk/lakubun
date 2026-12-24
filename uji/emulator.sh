@@ -1,5 +1,7 @@
 #!/bin/bash
 # Menjalankan uji di emulator dan menyimpan tangkapan layarnya, juga saat gagal.
+# Dialog "aplikasi tidak merespons" dari launcher emulator bisa menutupi Lakubun.
+adb shell settings put global hide_error_dialogs 1
 ./gradlew :app:connectedDebugAndroidTest
 hasil=$?
 mkdir -p ../hasil-uji
