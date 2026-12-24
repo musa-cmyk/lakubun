@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "announcements": [
+    {
+      "id": "2026-12-25-selamat-datang",
+      "type": "info",
+      "title": "Selamat datang di Lakubun",
+      "body": "Cukup isi satu angka setiap selesai jualan. Nyalakan pengingat di menu Lainnya supaya angkanya bisa diisi langsung dari notifikasi. Info dan versi baru muncul di lonceng ini.",
+      "url": "",
+      "date": "2026-12-25",
+      "minVersion": "",
+      "maxVersion": "",
+      "pinned": false
+    }
+  ],
+  "donation": {
+    "saweria": "https://saweria.co/pixeldev",
+    "trakteer": "",
+    "github": "",
+    "message": "Lakubun gratis, tanpa iklan, dan open source. Kalau terbantu, traktir kopi pengembangnya 🙏"
+  }
+}
