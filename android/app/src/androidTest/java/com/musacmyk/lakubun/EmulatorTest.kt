@@ -11,7 +11,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import com.musacmyk.lakubun.data.Buku
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
@@ -47,7 +46,7 @@ class EmulatorTest {
 
     private fun foto(nama: String) { Thread.sleep(900); hp.executeShellCommand("screencap -p /sdcard/Download/uji/$nama.png") }
 
-    private fun tunggu(teks: String) = hp.wait(Until.findObject(By.textContains(teks)), 20_000).also { if (it == null) foto("gagal-${teks.take(12).replace(' ', '-')}") }
+    private fun tunggu(teks: String) = hp.cari(By.textContains(teks)).also { if (it == null) foto("gagal-${teks.take(12).replace(' ', '-')}") }
 
     private fun bukaAplikasi() = c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
 
@@ -111,8 +110,10 @@ class EmulatorTest {
         c.buku.tambah(hari, 195_000)
         assertNotNull(tunggu("Lihat rincian"))
         foto("4-terisi")
+        bukaAplikasi() // WebView di emulator Android 16 tidak melaporkan kartu yang baru muncul ke alat uji
+        Thread.sleep(5000) // pembuka
         assertNotNull(tunggu("Atur jam"))
-        hp.findObject(By.textContains("Atur jam")).click()
+        hp.cari(By.textContains("Atur jam"))!!.click()
         assertNotNull(tunggu("Nyalakan pengingat"))
         foto("5-pengingat")
         hp.pressBack()

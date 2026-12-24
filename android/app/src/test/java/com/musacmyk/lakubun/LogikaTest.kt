@@ -75,7 +75,7 @@ class LogikaTest {
 
     @Test fun rilis_terbaru_yang_punya_apk() {
         fun rilis(tag: String, nama: String) = JSONObject().put("tag_name", tag).put("assets", JSONArray().put(JSONObject().put("name", nama).put("browser_download_url", "https://x/$tag")))
-        val daftar = JSONArray().put(rilis("v0.10.9", "Lakubun.apk")).put(rilis("v0.10.12", "Lakubun.apk")).put(rilis("v0.11.0", "lain.zip"))
+        val daftar = JSONArray().put(rilis("v0.10.9", "Lakubun.apk")).put(rilis("v0.10.12", "Lakubun.apk")).put(rilis("v0.11.0", "lain.zip")).put(rilis("v0.12.0", "Lakubun.apk").put("prerelease", true))
         assertEquals("0.10.12", Standar.terbaru(daftar)!!.getString("versi"))
         assertNull(Standar.terbaru(JSONArray()))
     }

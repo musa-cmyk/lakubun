@@ -11,8 +11,8 @@ object StandarConfig {
     const val REPO = "musa-cmyk/lakubun"
     const val INFO = "https://raw.githubusercontent.com/$REPO/main/meta/info.json"
     const val RILIS = "https://api.github.com/repos/$REPO/releases?per_page=10"
-    const val HALAMAN_RILIS = "https://github.com/$REPO/releases"
     const val APK = "Lakubun.apk"
+    const val UNDUH = "https://github.com/$REPO/releases/latest/download/$APK"
 }
 
 /** Info dan versi baru dari GitHub. Gagal mengambil berarti diam dan memakai simpanan terakhir. */
@@ -43,18 +43,15 @@ object Standar {
         }
     }
 
-    /** Rilis dengan versi tertinggi yang punya APK. Pra-rilis ikut dihitung selama masa uji. */
+    /** Rilis resmi dengan versi tertinggi yang punya APK. */
     fun terbaru(daftar: JSONArray): JSONObject? = (0 until daftar.length()).map { daftar.getJSONObject(it) }
-        .filter { !it.optBoolean("draft") }
+        .filter { !it.optBoolean("draft") && !it.optBoolean("prerelease") }
         .mapNotNull { r ->
             val versi = Semver.baca(r.optString("tag_name")) ?: return@mapNotNull null
             val aset = r.optJSONArray("assets") ?: return@mapNotNull null
             val url = (0 until aset.length()).map { aset.getJSONObject(it) }.find { it.optString("name") == StandarConfig.APK }?.optString("browser_download_url")
             if (url.isNullOrEmpty()) null else versi to JSONObject().put("versi", versi.toString()).put("url", url).put("tanggal", r.optString("published_at").take(10)).put("catatan", r.optString("body").take(1500))
         }.maxByOrNull { it.first }?.second
-
-    fun linkUnduh(c: Context): String =
-        simpanan(c).getString("rilis", null)?.let { runCatching { JSONObject(it).getString("url") }.getOrNull() } ?: StandarConfig.HALAMAN_RILIS
 
     private fun ambil(alamat: String): String {
         val h = URL(alamat).openConnection() as HttpURLConnection

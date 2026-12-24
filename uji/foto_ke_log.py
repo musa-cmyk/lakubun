@@ -4,9 +4,10 @@ from PIL import Image
 
 for f in sorted(pathlib.Path(sys.argv[1]).glob("*.png")):
     g = Image.open(f).convert("RGB")
-    g.thumbnail((360, 800))
+    potret = f.stem.startswith("potret")  # untuk README, jadi lebih tajam
+    g.thumbnail((720, 1700) if potret else (360, 800))
     o = io.BytesIO()
-    g.save(o, "JPEG", quality=70)
+    g.save(o, "WEBP" if potret else "JPEG", quality=82 if potret else 70)
     t = base64.b64encode(o.getvalue()).decode()
     print("FOTO", f.stem)
     for i in range(0, len(t), 4000):

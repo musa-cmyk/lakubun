@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = nomorBuild
-        versionName = "0.10.$nomorBuild"
+        versionName = "1.0.$nomorBuild"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
