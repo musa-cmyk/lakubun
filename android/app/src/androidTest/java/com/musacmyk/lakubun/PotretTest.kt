@@ -62,15 +62,24 @@ class PotretTest {
         for (i in 1..3) {
             c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             Thread.sleep(5000) // pembuka
-            if (hp.cari(By.text("Catat sekarang"), 12) != null) break
+            if (hp.cari(By.text("Isi total hari ini"), 12) != null) break
         }
-        ketuk("Catat sekarang")
+        ketuk("Isi total hari ini")
         hp.cari(By.clazz("android.widget.EditText"))!!.click()
         hp.executeShellCommand("input text 195000")
         if (hp.cari(By.text("Hujan"), 3) == null) hp.pressBack() // tertutup papan ketik
         ketuk("Hujan")
         foto("catat")
         hp.pressBack()
+        isi(dataContoh(false).apply {
+            val m = JSONArray(); var jml = 0
+            for ((i, y) in listOf(15 to 45000, 2 to 6000, 0 to 12000, 20 to 60000).withIndex()) { jml += y.second; m.put(JSONObject().put("i", "p$i").put("t", Hari.jualan(LocalDateTime.now()).atTime(8, 12).plusMinutes(i * 57L).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()).put("r", y.second).apply { if (y.first > 0) put("n", y.first) }) }
+            getJSONObject("rec").put(Hari.jualan(LocalDateTime.now()).toString(), JSONObject().put("mode", "total").put("tot", jml).put("sem", 1).put("masuk", m).put("kets", JSONArray()).put("cat", ""))
+        })
+        c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        Thread.sleep(5000)
+        foto("berkala")
+        isi(dataContoh(false))
         Pengingat.tanya(c, Hari.jualan(LocalDateTime.now()))
         hp.openNotification()
         foto("notifikasi")

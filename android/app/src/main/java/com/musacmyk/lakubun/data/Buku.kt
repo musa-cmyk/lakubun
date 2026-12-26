@@ -13,11 +13,29 @@ object IsiBuku {
 
     fun kosong(): JSONObject = JSONObject().put("v", 2).put("rec", JSONObject())
 
-    fun ada(data: JSONObject, hari: LocalDate): Boolean = data.optJSONObject("rec")?.has(hari.toString()) == true
+    private fun hari(data: JSONObject, hari: LocalDate): JSONObject? = data.optJSONObject("rec")?.optJSONObject(hari.toString())
+
+    /** Hari sudah selesai dicatat. Catatan di sela jualan yang belum dihitung belum termasuk. */
+    fun ada(data: JSONObject, hari: LocalDate): Boolean = data.optJSONObject("rec")?.has(hari.toString()) == true && sementara(data, hari) == null
+
+    /** Jumlah catatan di sela jualan kalau hari itu belum ditutup, atau null. */
+    fun sementara(data: JSONObject, hari: LocalDate): Long? = hari(data, hari)?.takeIf { it.optInt("sem") == 1 }?.optLong("tot")
+
+    /** Hasil dihitung dikurangi catatan di sela jualan, atau null kalau tidak ada yang bisa dibandingkan. */
+    fun selisih(data: JSONObject, hari: LocalDate): Long? {
+        val r = hari(data, hari)?.takeIf { it.optInt("sem") != 1 } ?: return null
+        val m = r.optJSONArray("masuk")?.takeIf { it.length() > 0 } ?: return null
+        return r.optLong("tot") - (0 until m.length()).sumOf { m.getJSONObject(it).optLong("r") }
+    }
 
     /** Menambah satu hari. Mengembalikan false tanpa mengubah apa pun jika hari itu sudah berisi. [omset] null berarti libur. */
     fun tambah(data: JSONObject, hari: LocalDate, omset: Long?): Boolean {
         val rec = data.optJSONObject("rec") ?: JSONObject().also { data.put("rec", it) }
+        hari(data, hari)?.takeIf { sementara(data, hari) != null && omset != null }?.let {
+            it.remove("sem")
+            it.put("tot", omset).put("u", System.currentTimeMillis())
+            return true
+        }
         if (rec.has(hari.toString())) return false
         val libur = omset == null
         rec.put(hari.toString(), JSONObject()

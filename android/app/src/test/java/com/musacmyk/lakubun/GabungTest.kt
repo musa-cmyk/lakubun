@@ -59,4 +59,24 @@ class GabungTest {
         val h = Gabung.tiga(rec().put("usaha", "A").put("jenis", 2).put("std", o("{\"tawar\":1}")), rec().put("usaha", "B").put("jenis", 1).put("std", o("{}")), b)
         assertEquals("B", h.getString("usaha")); assertEquals(2, h.getInt("jenis")); assertTrue(h.getJSONObject("std").has("tawar"))
     }
+
+    private fun buka(vararg m: Pair<String, Int>, sem: Boolean = true, tot: Int = m.sumOf { it.second }, u: Int = 0) =
+        "{\"tot\":$tot,\"u\":$u,${if (sem) "\"sem\":1," else ""}\"masuk\":[" + m.joinToString(",") { x -> "{\"i\":\"${x.first}\",\"t\":${x.first[0].code},\"r\":${x.second}}" } + "]}"
+
+    @Test fun uang_masuk_dari_dua_hp_disatukan() {
+        val h = Gabung.tiga(rec("1" to buka("a" to 5, "b" to 7)), rec("1" to buka("a" to 5, "c" to 9)), rec("1" to buka("a" to 5)))
+        assertEquals(21, h.tot("1")); assertFalse(h.has("bentrok"))
+        val hapus = Gabung.tiga(rec("1" to buka("b" to 7)), rec("1" to buka("a" to 5, "c" to 9)), rec("1" to buka("a" to 5)))
+        assertEquals(16, hapus.tot("1"))
+    }
+
+    @Test fun hasil_hitungan_menang_atas_jumlah_sementara() {
+        val h = Gabung.tiga(rec("1" to buka("a" to 5, "b" to 7, u = 9)), rec("1" to buka("a" to 5, sem = false, tot = 100)), rec("1" to buka("a" to 5)))
+        val r = h.getJSONObject("rec").getJSONObject("1")
+        assertEquals(100, r.getInt("tot")); assertFalse(r.has("sem")); assertEquals(2, r.getJSONArray("masuk").length())
+    }
+
+    @Test fun semua_uang_masuk_dihapus_hari_kosong_lagi() {
+        assertFalse(Gabung.tiga(rec("1" to buka("b" to 7)), rec("1" to buka("a" to 5)), rec("1" to buka("a" to 5, "b" to 7))).getJSONObject("rec").has("1"))
+    }
 }

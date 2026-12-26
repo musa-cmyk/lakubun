@@ -27,6 +27,28 @@ object Gabung {
 
     private fun bagian(o: JSONObject, nama: String) = o.optJSONObject(nama) ?: JSONObject()
 
+    private fun terbuka(x: Any?) = (x as? JSONObject)?.optInt("sem") == 1
+
+    /** Uang masuk yang dicatat di dua HP selama jualan bukan bentrok, tinggal disatukan. */
+    private fun berkala(h: Any?, a: Any?) = h is JSONObject && a is JSONObject && (terbuka(h) || terbuka(a))
+
+    private fun masuk(o: JSONObject?): Map<String, JSONObject> = o?.optJSONArray("masuk")?.let { m -> (0 until m.length()).map { m.getJSONObject(it) }.associateBy { it.getString("i") } }.orEmpty()
+
+    private fun gabungBerkala(h: JSONObject, a: JSONObject, b: JSONObject?): JSONObject? {
+        val mh = masuk(h); val ma = masuk(a); val mb = masuk(b)
+        val semua = (mh.keys + ma.keys).mapNotNull { i ->
+            val x = mh[i]; val y = ma[i]; val z = mb[i]
+            if (isi(x) == isi(z)) y else if (isi(y) == isi(z)) x else x ?: y
+        }.sortedBy { it.optLong("t") }
+        // Hasil hitungan saat tutup lebih kuat daripada jumlah sementara.
+        val dasar = if (terbuka(h) && !terbuka(a)) a else if (terbuka(a) && !terbuka(h)) h else if (h.optLong("u") >= a.optLong("u")) h else a
+        if (terbuka(dasar) && semua.isEmpty()) return null
+        return salin(dasar).apply {
+            put("masuk", JSONArray(semua))
+            if (terbuka(this)) put("tot", semua.sumOf { it.optLong("r") })
+        }
+    }
+
     /**
      * Hari yang hanya berubah di satu tempat mengikuti yang berubah. Hari yang diubah di dua tempat memakai yang terbaru,
      * dan versi satunya disimpan di "bentrok" supaya pemilik yang memilih.
@@ -43,6 +65,7 @@ object Gabung {
                 isi(h) == isi(b) -> a
                 h == null -> a // dihapus di satu tempat, diubah di tempat lain: yang berisi dipertahankan
                 a == null -> h
+                berkala(h, a) -> gabungBerkala(h as JSONObject, a as JSONObject, b as? JSONObject)
                 else -> {
                     val hpMenang = (h as? JSONObject)?.optLong("u") ?: 0L >= ((a as? JSONObject)?.optLong("u") ?: 0L)
                     baru.put(d, if (hpMenang) a else h)

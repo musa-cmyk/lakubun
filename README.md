@@ -17,12 +17,14 @@ Isi layar pada gambar adalah data contoh.
 
 ## Tampilan lain
 
-| Untung per cup | Tema gelap |
-|:---:|:---:|
-| <img src="docs/gambar/untung.webp" alt="Penghitung untung per cup dari modal bahan" width="220"> | <img src="docs/gambar/gelap.webp" alt="Beranda dalam tema gelap" width="220"> |
+| Catat di sela jualan | Untung per cup | Tema gelap |
+|:---:|:---:|:---:|
+| <img src="docs/gambar/berkala.webp" alt="Beranda dengan jumlah sementara dan daftar uang masuk beserta jamnya" width="220"> | <img src="docs/gambar/untung.webp" alt="Penghitung untung per cup dari modal bahan" width="220"> | <img src="docs/gambar/gelap.webp" alt="Beranda dalam tema gelap" width="220"> |
 
 ## Fitur
 
+- Uang masuk bisa dicatat setiap ada pembeli, dengan mengetik uangnya atau jumlah cup. Saat tutup, hitung uangnya, lalu Lakubun memberi tahu pas, kurang, atau lebih
+- Yang tidak sempat mencatat di sela jualan cukup mengisi totalnya sekali
 - Pengingat saat tutup, dan sekali lagi besok pagi jika masih kosong
 - Kondisi jualan, belanja bahan, dan catatan bebas untuk tiap hari
 - Laporan 7 hari dan per bulan, serta saran saat omset turun
@@ -38,7 +40,7 @@ Isi layar pada gambar adalah data contoh.
 
 1. [Unduh Lakubun.apk](https://github.com/musa-cmyk/lakubun/releases/latest/download/Lakubun.apk) di HP Android 8 ke atas.
 2. Buka berkasnya, lalu izinkan "Instal dari sumber ini".
-3. Ketuk **Catat sekarang**, lalu masuk dengan akun Google. Cukup sekali; setelah itu mencatat bisa tanpa internet.
+3. Ketuk **Tambah uang masuk**, lalu masuk dengan akun Google. Cukup sekali; setelah itu mencatat bisa tanpa internet.
 4. Buka **Lainnya**, atur jam tutup jualan, lalu nyalakan pengingat.
 
 Versi baru dipasang di atas versi lama tanpa menghapus catatan. Kalau pengingat tidak muncul, izinkan Lakubun berjalan di latar belakang di pengaturan baterai HP.
