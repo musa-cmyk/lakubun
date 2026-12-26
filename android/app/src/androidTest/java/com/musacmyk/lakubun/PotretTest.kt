@@ -73,7 +73,7 @@ class PotretTest {
         hp.pressBack()
         isi(dataContoh(false).apply {
             val m = JSONArray(); var jml = 0
-            for ((i, y) in listOf(15 to 45000, 2 to 6000, 0 to 12000, 20 to 60000).withIndex()) { jml += y.second; m.put(JSONObject().put("i", "p$i").put("t", System.currentTimeMillis() - (4 - i) * 47 * 60_000L).put("r", y.second).apply { if (y.first > 0) put("n", y.first) }) }
+            for ((i, y) in listOf(15 to 45000, 2 to 6000, 0 to 12000, 20 to 60000).withIndex()) { jml += y.second; m.put(JSONObject().put("i", "p$i").put("t", Hari.jualan(LocalDateTime.now()).atTime(8, 12).plusMinutes(i * 57L).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()).put("r", y.second).apply { if (y.first > 0) put("n", y.first) }) }
             getJSONObject("rec").put(Hari.jualan(LocalDateTime.now()).toString(), JSONObject().put("mode", "total").put("tot", jml).put("sem", 1).put("masuk", m).put("kets", JSONArray()).put("cat", ""))
         })
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))

@@ -61,7 +61,7 @@ class GabungTest {
     }
 
     private fun buka(vararg m: Pair<String, Int>, sem: Boolean = true, tot: Int = m.sumOf { it.second }, u: Int = 0) =
-        "{\"tot\":$tot,\"u\":$u,${if (sem) "\"sem\":1," else ""}\"masuk\":[" + m.withIndex().joinToString(",") { (n, x) -> "{\"i\":\"${x.first}\",\"t\":$n,\"r\":${x.second}}" } + "]}"
+        "{\"tot\":$tot,\"u\":$u,${if (sem) "\"sem\":1," else ""}\"masuk\":[" + m.joinToString(",") { x -> "{\"i\":\"${x.first}\",\"t\":${x.first[0].code},\"r\":${x.second}}" } + "]}"
 
     @Test fun uang_masuk_dari_dua_hp_disatukan() {
         val h = Gabung.tiga(rec("1" to buka("a" to 5, "b" to 7)), rec("1" to buka("a" to 5, "c" to 9)), rec("1" to buka("a" to 5)))

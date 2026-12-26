@@ -2,6 +2,17 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-26-berkala",
+      "type": "update",
+      "title": "Catat di sela jualan",
+      "body": "Setiap ada pembeli, ketuk Tambah uang masuk. Saat tutup, hitung uangnya dan ketuk Tutup jualan. Lakubun memberi tahu uangnya pas, kurang, atau lebih. Kalau tidak sempat, isi totalnya sekali saja seperti biasa.",
+      "url": "",
+      "date": "2026-12-26",
+      "minVersion": "1.0.20",
+      "maxVersion": "",
+      "pinned": false
+    },
+    {
       "id": "2026-12-26-tampilan-hijau",
       "type": "update",
       "title": "Tampilan baru dan masuk dengan Google",
