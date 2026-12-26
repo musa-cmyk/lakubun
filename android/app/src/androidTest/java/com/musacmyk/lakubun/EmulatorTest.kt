@@ -57,10 +57,23 @@ class EmulatorTest {
 
     private fun sampai(syarat: () -> Boolean): Boolean { repeat(50) { if (syarat()) return true; Thread.sleep(200) }; return false }
 
-    private fun notif() = nm.activeNotifications.firstOrNull { it.packageName == c.packageName }?.notification
+    // Android bisa menambahkan notifikasi ringkasan kelompok milik aplikasi yang sama.
+    private fun notif() = nm.activeNotifications.firstOrNull { it.packageName == c.packageName && it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY == 0 }?.notification
+
+    /** Isi WebView di emulator kadang tidak terbaca alat uji setelah pembuka, jadi dibuka ulang sebelum dianggap gagal. */
+    private fun bukaSampai(teks: String): androidx.test.uiautomator.UiObject2? {
+        repeat(3) {
+            bukaAplikasi()
+            Thread.sleep(4500) // pembuka
+            hp.cari(By.textContains(teks), 12)?.let { return it }
+        }
+        return tunggu(teks)
+    }
+
+    @org.junit.After fun tutupPanel() { hp.executeShellCommand("cmd statusbar collapse") }
 
     private fun jawab(teks: String) {
-        assertTrue(sampai { notif()?.actions?.firstOrNull()?.remoteInputs != null })
+        assertTrue("notifikasi: ${nm.activeNotifications.map { it.packageName + it.notification.actions?.size }}", sampai { notif()?.actions?.firstOrNull()?.remoteInputs != null })
         val aksi = notif()!!.actions[0]
         val i = Intent()
         RemoteInput.addResultsToIntent(aksi.remoteInputs, i, Bundle().apply { putCharSequence(aksi.remoteInputs[0].resultKey, teks) })
@@ -108,16 +121,13 @@ class EmulatorTest {
     }
 
     @Test fun halaman_mencatat_dan_ikut_berubah() {
-        bukaAplikasi()
-        assertNotNull(tunggu("Catat sekarang"))
+        assertNotNull(bukaSampai("Catat sekarang"))
         foto("3-beranda")
         // Jawaban dari notifikasi selagi halaman terbuka langsung terlihat.
         c.buku.tambah(hari, 195_000)
         assertNotNull(tunggu("Lihat rincian"))
         foto("4-terisi")
-        bukaAplikasi() // WebView di emulator Android 16 tidak melaporkan kartu yang baru muncul ke alat uji
-        Thread.sleep(5000) // pembuka
-        assertNotNull(tunggu("Atur jam"))
+        assertNotNull(bukaSampai("Atur jam"))
         hp.cari(By.textContains("Atur jam"))!!.click()
         assertNotNull(tunggu("Nyalakan pengingat"))
         foto("5-pengingat")
@@ -129,11 +139,9 @@ class EmulatorTest {
         Akun.keluar(c)
         Pengingat.tanya(c, hari)
         assertTrue(sampai { notif() != null })
-        assertEquals(null, notif()!!.actions)
+        assertTrue(notif()!!.actions.isNullOrEmpty())
         nm.cancelAll()
-        bukaAplikasi()
-        assertNotNull(tunggu("Catat sekarang"))
-        Thread.sleep(3500) // pembuka
+        assertNotNull(bukaSampai("Catat sekarang"))
         hp.cari(By.textContains("Catat sekarang"))!!.click()
         assertNotNull(tunggu("Masuk dengan Google"))
         foto("6-masuk")

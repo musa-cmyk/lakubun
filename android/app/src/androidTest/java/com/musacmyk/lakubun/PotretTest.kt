@@ -55,6 +55,7 @@ class PotretTest {
 
     @Test fun potret() {
         hp.executeShellCommand("mkdir -p /sdcard/Download/uji")
+        hp.executeShellCommand("cmd statusbar collapse")
         if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(c.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.cancelAll()
@@ -65,6 +66,7 @@ class PotretTest {
         ketuk("Catat sekarang")
         hp.cari(By.clazz("android.widget.EditText"))!!.click()
         hp.executeShellCommand("input text 195000")
+        if (hp.cari(By.text("Hujan"), 3) == null) hp.pressBack() // tertutup papan ketik
         ketuk("Hujan")
         foto("catat")
         hp.pressBack()
