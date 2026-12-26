@@ -98,7 +98,7 @@ with sync_playwright() as p:
         g.click("#orw button >> text=5.000"); sama(g.is_visible("#dhb"), True, n + ": hapus ditanya dulu"); g.click("#dhb [data-tt]"); g.click("#orw button >> nth=2"); sama("sudah dibayar" in t("#toast"), True, n + ": bon terbayar tidak bisa dihapus")
         g.click("#ogn"); g.fill("#dnn", "Bu Sri Wahyuni"); g.click("#dnf .go"); sama(t("#jd"), "Bu Sri Wahyuni", n + ": ganti nama")
         g.click("#oln"); sama([g.is_visible("#bon"), t("#bt1"), "Bu Sri Wahyuni" in t("#bll")], [True, "Rp27.000", True], n + ": lunas")
-        g.click("#balik"); sama([t("#dapat"), "Bayar bon Bu Sri Wahyuni" in t("#cmb")], ["Rp30.000", True], n + ": bayaran jadi uang masuk hari ini")
+        g.click("#balik"); g.click("nav [data-t=beranda]"); sama([t("#dapat"), "Bayar bon Bu Sri Wahyuni" in t("#cmb")], ["Rp30.000", True], n + ": bayaran jadi uang masuk hari ini")
         g.click("#kedua"); sama(["Bayaran bon Rp30.000 ikut" in t("#tth"), "Bon baru Rp30.000 jangan" in t("#tth")], [True, True], n + ": pengingat saat tutup")
         g.fill("#tot", "200000"); g.click("#simpan"); sama([g.is_visible("#dcek"), t("#dapat")], [False, "Rp200.000"], n + ": hanya bayaran bon, tidak ada perbandingan")
         g.click("#kbd button >> text=Mas Agus"); g.click("#oln"); g.click("#balik"); sama(t("#dapat"), "Rp207.000", n + ": bayar setelah tutup menambah total")
