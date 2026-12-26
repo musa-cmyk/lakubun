@@ -18,6 +18,7 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import com.musacmyk.lakubun.MainActivity
 import com.musacmyk.lakubun.R
+import com.musacmyk.lakubun.awan.Akun
 import com.musacmyk.lakubun.buku
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
@@ -101,21 +102,24 @@ object Pengingat {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun dasar(c: Context, hari: LocalDate) = NotificationCompat.Builder(c, SALURAN)
-        .setSmallIcon(R.drawable.ic_kelinci).setColor(0xFFD92F64.toInt()).setContentIntent(buka(c, hari)).setAutoCancel(true)
+        .setSmallIcon(R.drawable.ic_cup).setColor(0xFF0F4A38.toInt()).setContentIntent(buka(c, hari)).setAutoCancel(true)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
 
     fun tanya(c: Context, hari: LocalDate, pesan: String = "Ketik angkanya saja, misalnya 195.") {
+        // Tanpa akun, catatan belum boleh diisi. Ketukan membuka layar masuk.
+        if (!Akun.masuk(c)) return tampilkan(c, hari, dasar(c, hari).setContentTitle("Hari ini dapat berapa?")
+            .setContentText("Ketuk untuk masuk dengan Google, lalu catat.").setPriority(NotificationCompat.PRIORITY_HIGH))
         val isian = RemoteInput.Builder(JAWABAN).setLabel("Contoh: 195").build()
         tampilkan(c, hari, dasar(c, hari)
             .setContentTitle("${Hari.sebut(hari, Hari.jualan(LocalDateTime.now()))} dapat berapa?").setContentText(pesan)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(NotificationCompat.Action.Builder(R.drawable.ic_kelinci, "Isi di sini", jawab(c, hari, false)).addRemoteInput(isian).setAllowGeneratedReplies(false).build())
-            .addAction(NotificationCompat.Action.Builder(R.drawable.ic_kelinci, "Tidak jualan", jawab(c, hari, true)).build()))
+            .addAction(NotificationCompat.Action.Builder(R.drawable.ic_cup, "Isi di sini", jawab(c, hari, false)).addRemoteInput(isian).setAllowGeneratedReplies(false).build())
+            .addAction(NotificationCompat.Action.Builder(R.drawable.ic_cup, "Tidak jualan", jawab(c, hari, true)).build()))
     }
 
     fun kabari(c: Context, hari: LocalDate, judul: String, isi: String) = tampilkan(c, hari, dasar(c, hari)
         .setContentTitle(judul).setContentText(isi).setOnlyAlertOnce(true).setTimeoutAfter(10 * 60_000L)
-        .addAction(R.drawable.ic_kelinci, "Ubah", buka(c, hari)))
+        .addAction(R.drawable.ic_cup, "Ubah", buka(c, hari)))
 
     fun tutup(c: Context, hari: LocalDate) = NotificationManagerCompat.from(c).cancel(nomor(hari))
 

@@ -56,4 +56,4 @@ Lakubun gratis dan semua fiturnya terbuka. Kalau terbantu, dukung pengembanganny
 
 ## Lisensi
 
-GPL-3.0-or-later dengan ketentuan atribusi pasal 7(b), lihat [LICENSE](LICENSE) dan [NOTICE](NOTICE). Font Lilita One dan Nunito memakai SIL Open Font License 1.1, teksnya ada di folder yang sama dengan fontnya. AndroidX memakai Apache-2.0.
+GPL-3.0-or-later dengan ketentuan atribusi pasal 7(b), lihat [LICENSE](LICENSE) dan [NOTICE](NOTICE). Font Plus Jakarta Sans memakai SIL Open Font License 1.1, teksnya ada di folder yang sama dengan fontnya. AndroidX memakai Apache-2.0.

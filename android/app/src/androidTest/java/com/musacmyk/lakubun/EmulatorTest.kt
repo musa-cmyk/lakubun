@@ -11,6 +11,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.musacmyk.lakubun.awan.Akun
+import com.musacmyk.lakubun.awan.DriveGudang
+import com.musacmyk.lakubun.awan.Gudang
+import com.musacmyk.lakubun.awan.Salin
 import com.musacmyk.lakubun.data.Buku
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
@@ -38,6 +42,7 @@ class EmulatorTest {
     private val hari get() = Hari.jualan(LocalDateTime.now())
 
     @Before fun kosongkan() {
+        if (Akun.email(c) != AKUN_UJI) Akun.pakai(c, AKUN_UJI)
         nm.cancelAll()
         val isi = c.buku.muat()
         c.buku.simpan(IsiBuku.kosong(), isi.rev)
@@ -119,6 +124,58 @@ class EmulatorTest {
         hp.pressBack()
         assertNotNull(tunggu("Lihat rincian"))
     }
+
+    @Test fun tanpa_akun_diminta_masuk() {
+        Akun.keluar(c)
+        Pengingat.tanya(c, hari)
+        assertTrue(sampai { notif() != null })
+        assertEquals(null, notif()!!.actions)
+        nm.cancelAll()
+        bukaAplikasi()
+        assertNotNull(tunggu("Catat sekarang"))
+        Thread.sleep(3500) // pembuka
+        hp.cari(By.textContains("Catat sekarang"))!!.click()
+        assertNotNull(tunggu("Masuk dengan Google"))
+        foto("6-masuk")
+    }
+
+    @Test fun catatan_tiap_akun_terpisah() {
+        c.buku.tambah(hari, 11_000)
+        Akun.pakai(c, "lain@contoh.id")
+        assertFalse(IsiBuku.ada(c.buku.muat().data, hari))
+        Akun.keluar(c)
+        Akun.pakai(c, AKUN_UJI)
+        assertTrue(IsiBuku.ada(c.buku.muat().data, hari))
+    }
+
+    /** Drive tiruan dengan dua HP: tidak ada catatan yang hilang dan berkas kembar disatukan. */
+    @Test fun dua_hp_lewat_drive_tiruan() {
+        val berkas = linkedMapOf<String, String>(); val namaBerkas = mutableMapOf<String, String>()
+        val drive = object : Gudang {
+            override fun cari() = berkas.keys.filter { namaBerkas[it] == DriveGudang.NAMA }
+            override fun baca(id: String) = berkas.getValue(id)
+            override fun buat(isi: String): String { val i = isi; return simpanBaru(i) }
+            private fun simpanBaru(i: String) = "f${berkas.size}".also { k -> berkas[k] = i; namaBerkas[k] = DriveGudang.NAMA }
+            override fun tulis(id: String, isi: String) { berkas[id] = isi }
+            override fun namai(id: String, nama: String) { namaBerkas[id] = nama }
+        }
+        val d = File(c.cacheDir, "dua").apply { deleteRecursively(); mkdirs() }
+        val a = Buku(File(d, "a.json")); val b = Buku(File(d, "b.json"))
+        val sa = Salin(a, drive, File(d, "ax")); val sb = Salin(b, drive, File(d, "bx"))
+        a.tambah(hari, 1_000); sa.jalan()
+        b.tambah(hari.minusDays(1), 2_000); sb.jalan(); sa.jalan()
+        for (x in listOf(a, b)) assertEquals(2, x.muat().data.getJSONObject("rec").length())
+        val kembar = drive.buat(IsiBuku.kosong().also { IsiBuku.tambah(it, hari.minusDays(2), 3_000) }.toString())
+        sa.jalan(); sb.jalan()
+        for (x in listOf(a, b)) assertEquals(3, x.muat().data.getJSONObject("rec").length())
+        assertEquals(1, drive.cari().size); assertTrue(namaBerkas[kembar] != DriveGudang.NAMA)
+        berkas[drive.cari()[0]] = "rusak"
+        assertTrue(runCatching { sa.jalan() }.isFailure)
+        assertEquals("rusak", berkas[drive.cari()[0]])
+        assertEquals(3, a.muat().data.getJSONObject("rec").length())
+    }
+
+    private companion object { const val AKUN_UJI = "uji@contoh.id" }
 
     @Test fun revisi_lama_ditolak() {
         val rev = c.buku.muat().rev

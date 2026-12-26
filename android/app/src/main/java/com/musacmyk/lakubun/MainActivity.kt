@@ -1,6 +1,7 @@
 package com.musacmyk.lakubun
 
 import android.Manifest
+import android.accounts.AccountManager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -25,6 +26,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
+import com.google.android.gms.auth.api.identity.Identity
+import com.musacmyk.lakubun.awan.Akun
 import com.musacmyk.lakubun.data.Buku
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.ingat.Pengingat
@@ -40,6 +43,8 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private var siap = false
+    private var dasar: FrameLayout? = null
+    private var calon: String? = null
     @Volatile private var tujuan = ""
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -47,13 +52,13 @@ class MainActivity : Activity() {
         super.onCreate(s)
         tujuan = if (s == null) hariDari(intent) else ""
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val gelap = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !gelap; isAppearanceLightNavigationBars = !gelap }
+        calon = s?.getString("calon")
+        warnaTepi(pembuka = true)
         val mesin = WebViewCompat.getCurrentWebViewPackage(this)
         if ((mesin?.versionName?.substringBefore('.')?.toIntOrNull() ?: 0) < WEBVIEW_MIN) return mintaPerbaruiWebView(mesin?.packageName ?: "com.google.android.webview")
         val pemuat = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this).apply {
-            setBackgroundColor(getColor(R.color.latar))
+            setBackgroundColor(getColor(R.color.merek))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true // hanya untuk penanda pembuka; catatan ada di Buku
             settings.allowFileAccess = false
@@ -69,18 +74,35 @@ class MainActivity : Activity() {
                 override fun onPageFinished(v: WebView, url: String) { siap = true }
             }
         }
-        val dasar = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.latar)); addView(web) }
-        setContentView(dasar)
-        ViewCompat.setOnApplyWindowInsetsListener(dasar) { v, i ->
+        val wadah = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.merek)); addView(web) }
+        dasar = wadah
+        setContentView(wadah)
+        ViewCompat.setOnApplyWindowInsetsListener(wadah) { v, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(b.left, b.top, b.right, b.bottom)
             WindowInsetsCompat.CONSUMED
         }
         buku.saatBerubah = { panggil("muatUlang()") }
+        Akun.saatBerubah = { panggil("akun()") }
         web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/web/index.html")
     }
 
+    /** Hijau penuh selama pembuka, lalu mengikuti tema halaman. */
+    private fun warnaTepi(pembuka: Boolean) {
+        val gelap = pembuka || resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !gelap; isAppearanceLightNavigationBars = !gelap }
+        if (pembuka) return
+        dasar?.setBackgroundColor(getColor(R.color.latar))
+        web.setBackgroundColor(getColor(R.color.latar))
+    }
+
+    override fun onSaveInstanceState(b: Bundle) {
+        super.onSaveInstanceState(b)
+        b.putString("calon", calon)
+    }
+
     private fun mintaPerbaruiWebView(paket: String) = setContentView(LinearLayout(this).apply {
+        setBackgroundColor(getColor(R.color.latar))
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         val tepi = (24 * resources.displayMetrics.density).toInt()
@@ -99,10 +121,12 @@ class MainActivity : Activity() {
         super.onResume()
         panggil("muatUlang()")
         panggil("ingat()")
+        Akun.salinSekarang(this)
     }
 
     override fun onDestroy() {
         buku.saatBerubah = null
+        Akun.saatBerubah = null
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }
@@ -118,9 +142,45 @@ class MainActivity : Activity() {
         panggil("ingat()")
     }
 
-    @Deprecated("Cukup untuk satu pemilih berkas")
+    /** Setelah akun dipilih, Google menanyakan izin Drive sekali. Berikutnya langsung masuk. */
+    private fun mintaIzin(email: String) {
+        calon = email
+        Identity.getAuthorizationClient(this).authorize(Akun.permintaan(email))
+            .addOnSuccessListener { r ->
+                @Suppress("DEPRECATION")
+                if (r.hasResolution()) runCatching { startIntentSenderForResult(r.pendingIntent!!.intentSender, IZIN, null, 0, 0, 0) }.onFailure { gagalMasuk("gagal", it) }
+                else selesaiMasuk(email)
+            }
+            .addOnFailureListener { gagalMasuk("gagal", it) }
+    }
+
+    private fun gagalMasuk(sebab: String, x: Throwable? = null) {
+        android.util.Log.w("Lakubun", "Masuk $sebab: ${x?.message}")
+        calon = null
+        panggil("gagalMasuk('$sebab')")
+    }
+
+    private fun selesaiMasuk(email: String) {
+        calon = null
+        thread {
+            runCatching { Akun.pakai(applicationContext, email) }.onFailure { return@thread gagalMasuk("gagal", it) }
+            panggil("masuk()")
+            Akun.salin(applicationContext).let { if (it) Akun.jadwalkan(applicationContext) }
+        }
+    }
+
+    @Deprecated("Cukup untuk pemilih berkas dan masuk Google")
     override fun onActivityResult(kode: Int, hasil: Int, data: Intent?) {
         super.onActivityResult(kode, hasil, data)
+        if (kode == AKUN) {
+            val e = data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+            return if (hasil == RESULT_OK && e != null) mintaIzin(e) else gagalMasuk("batal")
+        }
+        if (kode == IZIN) {
+            val e = calon
+            val boleh = hasil == RESULT_OK && runCatching { Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data).grantedScopes.any { it.toString() == Akun.IZIN_DRIVE } }.getOrDefault(false)
+            return if (boleh && e != null) selesaiMasuk(e) else gagalMasuk("izin")
+        }
         val uri = data?.data
         if (kode != PILIH || hasil != RESULT_OK || uri == null) return
         thread {
@@ -147,10 +207,26 @@ class MainActivity : Activity() {
         @JavascriptInterface fun muat(): String = buku.muat().let { JSONObject().put("rev", it.rev).put("data", it.data).toString() }
 
         @JavascriptInterface fun simpan(json: String, rev: Int): Int = runCatching { buku.simpan(JSONObject(json), rev) }.getOrDefault(Buku.GAGAL).also {
+            if (it > 0) Akun.jadwalkan(this@MainActivity)
             if (it > 0) runCatching { val h = Hari.jualan(LocalDateTime.now()); val rec = JSONObject(json).getJSONObject("rec"); for (d in listOf(h, h.minusDays(1))) if (rec.has(d.toString())) Pengingat.tutup(this@MainActivity, d) }
         }
 
         @JavascriptInterface fun tujuan(): String = this@MainActivity.tujuan
+
+        @JavascriptInterface fun akun(): String = Akun.ringkas(this@MainActivity).toString()
+
+        @JavascriptInterface fun masuk() = runOnUiThread {
+            val e = Akun.email(this@MainActivity)
+            @Suppress("DEPRECATION")
+            if (e != null) mintaIzin(e) // izin dicabut: sambungkan lagi akun yang sama
+            else runCatching { startActivityForResult(AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null), AKUN) }.onFailure { gagalMasuk("gagal", it) }
+        }
+
+        @JavascriptInterface fun keluarAkun() { thread { runCatching { Akun.keluar(applicationContext) }.onFailure { pesan("Gagal keluar. Cek sisa memori HP.") } } }
+
+        @JavascriptInterface fun salinSekarang() = Akun.salinSekarang(this@MainActivity)
+
+        @JavascriptInterface fun pembukaSelesai() = runOnUiThread { warnaTepi(pembuka = false) }
 
         @JavascriptInterface fun aplikasi(): String = JSONObject().put("versi", versi)
             .put("ukuran", String.format(Locale.forLanguageTag("id-ID"), "%.1f MB", Bagikan.ukuranApk(this@MainActivity) / 1_000_000.0)).toString()
@@ -195,6 +271,8 @@ class MainActivity : Activity() {
 
     private companion object {
         const val PILIH = 7
+        const val AKUN = 8
+        const val IZIN = 9
         const val WEBVIEW_MIN = 80 // sintaks halaman
         const val MAKS_CADANGAN = 5_000_000
     }

@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.musacmyk.lakubun.awan.Akun
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
 import com.musacmyk.lakubun.ingat.Pengingat
@@ -40,13 +41,15 @@ class PotretTest {
             val h = hari.minusDays(i.toLong())
             val hujan = i in listOf(1, 4, 5)
             val omset = ((dasar[h.dayOfWeek.value - 1] + (i * 7 % 5 - 2) * 8) * (if (hujan) 0.5 else 1.0)).toInt() * 1000
-            rec.put(h.toString(), JSONObject().put("mode", "total").put("tot", omset).put("belanja", omset * 45 / 100_000 * 1000).put("cat", "")
+            rec.put(h.toString(), JSONObject().put("mode", "total").put("tot", omset).put("belanja", omset * 45 / 100_000 * 1000).put("cat", "").put("jenis", JSONArray().put(jual("Es teh", omset - omset * 17 / 100_000 * 1000 - omset / 10_000 * 1000)).put(jual("Kopi saset", omset * 17 / 100_000 * 1000)).put(jual("Snack", omset / 10_000 * 1000)))
                 .put("kets", JSONArray().apply { if (hujan) put("Hujan"); if (i == 4) put("Buka setengah hari") }))
         }
         fun bahan(h: Int, n: Int) = JSONObject().put("h", h).put("c", n)
         return IsiBuku.kosong().put("rec", rec).put("usaha", "Es Teh Contoh").put("std", JSONObject().put("tawar", 1).put("ajak", "jangan"))
             .put("modal", JSONObject().put("h", 3000).put("b", JSONArray().put(bahan(10000, 50)).put(bahan(18000, 45)).put(bahan(10000, 40)).put(bahan(30000, 50))))
     }
+
+    private fun jual(n: String, u: Int) = JSONObject().put("n", n).put("u", u)
 
     private fun isi(d: JSONObject) { c.buku.simpan(d, c.buku.muat().rev) }
 
@@ -55,6 +58,7 @@ class PotretTest {
         if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(c.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.cancelAll()
+        Akun.pakai(c, "uji@contoh.id")
         isi(dataContoh(false))
         c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         Thread.sleep(5000) // pembuka

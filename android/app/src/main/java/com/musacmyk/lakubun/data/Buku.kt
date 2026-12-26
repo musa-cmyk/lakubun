@@ -1,6 +1,7 @@
 package com.musacmyk.lakubun.data
 
 import android.util.AtomicFile
+import com.musacmyk.lakubun.awan.Gabung
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -22,7 +23,7 @@ object IsiBuku {
         rec.put(hari.toString(), JSONObject()
             .put("mode", "total").put("tot", omset ?: "").put("belanja", "").put("lain", "")
             .put("kets", JSONArray().apply { if (libur) put(TIDAK_JUALAN) })
-            .put("ket", if (libur) TIDAK_JUALAN else "Biasa").put("cat", ""))
+            .put("ket", if (libur) TIDAK_JUALAN else "Biasa").put("cat", "").put("u", System.currentTimeMillis()))
         return true
     }
 }
@@ -55,6 +56,29 @@ class Buku(private val berkas: File) {
         }
         if (berhasil) saatBerubah?.invoke()
         return berhasil
+    }
+
+    /** Mengganti isi dengan hasil gabungan dari Drive. Tidak menulis apa pun kalau hasilnya sama. */
+    fun gabung(cara: (JSONObject) -> JSONObject): JSONObject {
+        var berubah = false
+        val hasil = synchronized(kunci) {
+            val isi = muat()
+            val sebelum = Gabung.kanon(isi.data)
+            cara(isi.data).also { if (Gabung.kanon(it) != sebelum) { tulis(it, isi.rev + 1); berubah = true } }
+        }
+        if (berubah) saatBerubah?.invoke()
+        return hasil
+    }
+
+    /** Menyimpan buku yang sekarang ke [simpanKe] dan membuka [ambilDari], atau buku kosong. Revisi terus naik supaya halaman lama tidak menimpa. */
+    fun tukar(simpanKe: File, ambilDari: File?) {
+        synchronized(kunci) {
+            val kini = muat()
+            val baru = ambilDari?.takeIf { it.exists() }?.let { Buku(it).muat().data } ?: IsiBuku.kosong()
+            Buku(simpanKe).tulis(kini.data, kini.rev)
+            tulis(baru, kini.rev + 1)
+        }
+        saatBerubah?.invoke()
     }
 
     private fun tulis(data: JSONObject, rev: Int): Int {
