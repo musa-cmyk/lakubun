@@ -61,8 +61,11 @@ class PotretTest {
         nm.cancelAll()
         Akun.pakai(c, "uji@contoh.id")
         isi(dataContoh(false))
-        c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        Thread.sleep(5000) // pembuka
+        for (i in 1..3) {
+            c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            Thread.sleep(5000) // pembuka
+            if (hp.cari(By.text("Catat sekarang"), 12) != null) break
+        }
         ketuk("Catat sekarang")
         hp.cari(By.clazz("android.widget.EditText"))!!.click()
         hp.executeShellCommand("input text 195000")

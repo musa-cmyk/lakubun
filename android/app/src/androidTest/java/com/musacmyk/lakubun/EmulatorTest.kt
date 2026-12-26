@@ -183,7 +183,12 @@ class EmulatorTest {
         assertEquals(3, a.muat().data.getJSONObject("rec").length())
     }
 
-    private companion object { const val AKUN_UJI = "uji@contoh.id" }
+    companion object {
+        private const val AKUN_UJI = "uji@contoh.id"
+
+        /** Sesaat setelah dipasang, Android menghapus notifikasi aplikasi itu (alasan 5, paket berubah). Di emulator lambat datangnya terlambat. */
+        @org.junit.BeforeClass @JvmStatic fun tungguPemasangan() = Thread.sleep(12_000)
+    }
 
     @Test fun revisi_lama_ditolak() {
         val rev = c.buku.muat().rev
