@@ -121,7 +121,7 @@ class EmulatorTest {
     }
 
     @Test fun halaman_mencatat_dan_ikut_berubah() {
-        assertNotNull(bukaSampai("Catat sekarang"))
+        assertNotNull(bukaSampai("Tambah uang masuk"))
         foto("3-beranda")
         // Jawaban dari notifikasi selagi halaman terbuka langsung terlihat.
         c.buku.tambah(hari, 195_000)
@@ -141,8 +141,8 @@ class EmulatorTest {
         assertTrue(sampai { notif() != null })
         assertTrue(notif()!!.actions.isNullOrEmpty())
         nm.cancelAll()
-        assertNotNull(bukaSampai("Catat sekarang"))
-        hp.cari(By.textContains("Catat sekarang"))!!.click()
+        assertNotNull(bukaSampai("Tambah uang masuk"))
+        hp.cari(By.textContains("Tambah uang masuk"))!!.click()
         assertNotNull(tunggu("Masuk dengan Google"))
         foto("6-masuk")
     }
@@ -188,6 +188,20 @@ class EmulatorTest {
 
         /** Sesaat setelah dipasang, Android menghapus notifikasi aplikasi itu (alasan 5, paket berubah). Di emulator lambat datangnya terlambat. */
         @org.junit.BeforeClass @JvmStatic fun tungguPemasangan() = Thread.sleep(12_000)
+    }
+
+    @Test fun menutup_dari_notifikasi_membandingkan_catatan() {
+        val masuk = org.json.JSONArray().put(org.json.JSONObject().put("i", "a").put("t", 1).put("r", 45_000)).put(org.json.JSONObject().put("i", "b").put("t", 2).put("r", 6_000))
+        val d = IsiBuku.kosong(); d.getJSONObject("rec").put(hari.toString(), org.json.JSONObject().put("mode", "total").put("tot", 51_000).put("sem", 1).put("masuk", masuk))
+        c.buku.simpan(d, c.buku.muat().rev)
+        Pengingat.atur(c, true, LocalTime.of(20, 0))
+        Pengingat.berbunyi(c, Pengingat.Waktu.TUTUP)
+        assertTrue(sampai { notif()?.actions?.size == 1 })
+        jawab("46")
+        assertTrue(sampai { notif()?.extras?.getString("android.text")?.startsWith("Kurang Rp5.000 dari catatan.") == true })
+        val r = c.buku.muat().data.getJSONObject("rec").getJSONObject(hari.toString())
+        assertEquals(46_000L, r.getLong("tot")); assertFalse(r.has("sem")); assertEquals(2, r.getJSONArray("masuk").length())
+        Pengingat.atur(c, false, LocalTime.of(20, 0))
     }
 
     @Test fun revisi_lama_ditolak() {

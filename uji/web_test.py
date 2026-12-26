@@ -27,7 +27,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME"), args=["--no-sandbox"])
     for android in (False, True):
         g = buka(b, android); t = g.inner_text; n = "Android" if android else "Web"
-        g.click("#mulai"); g.click("#simpan"); sama(t("#err"), "Isi dulu dapat berapa.", n + ": kosong ditolak")
+        g.click("#kedua"); g.click("#simpan"); sama(t("#err"), "Isi dulu dapat berapa.", n + ": kosong ditolak")
         g.fill("#tot", "195"); g.click('[data-k="Hujan"]'); g.click('[data-k="Buka setengah hari"]'); g.fill("#belanja", "90000"); g.click("#simpan"); g.click("#ya")
         sama(t("#dapat"), "Rp195.000", n + ": 195 menjadi Rp195.000")
         g.reload(); sama(t("#dapat"), "Rp195.000", n + ": tetap ada setelah dibuka lagi")
@@ -57,12 +57,27 @@ with sync_playwright() as p:
     js("Lakubun.buka('2026-12-23')"); sama(t("#ru"), "Rp50.000", "membuka hari dari notifikasi")
     js("PENUH=1"); g.click("#ubah"); g.fill("#tot", "60000"); g.click("#simpan"); sama("Gagal menyimpan" in t("#toast"), True, "memori penuh diberitahukan")
     g = buka(b, True, "TUJUAN='2026-12-23';"); sama(g.inner_text("#q"), "Kemarin dapat berapa?", "notifikasi membuka hari yang kosong")
+    # Uang masuk berkala dan tutup jualan
+    for android in (False, True):
+        g = buka(b, android); t = g.inner_text; js = g.evaluate; n = "Android" if android else "Web"
+        g.click("#mulai"); sama([g.is_visible("#uc"), "menu Untung" in t("#ujt")], [False, True], n + ": tanpa harga cukup uang"); g.click("#tsimpan"); sama(t("#terr"), "Isi dulu uangnya.", n + ": uang masuk kosong ditolak")
+        g.fill("#um", "45"); g.click("#tsimpan"); g.click("#tya"); sama([t("#dapat"), t("#kedua"), t("#kata").startswith("1 catatan, terakhir jam")], ["Rp45.000", "Tutup jualan", True], n + ": sementara tampil")
+        g.click("nav [data-t=untung]"); g.fill("#mh", "3000"); g.click("nav [data-t=catat]"); g.fill("#uj", "2"); sama(g.input_value("#um"), "6.000", n + ": jumlah cup dihitung"); g.click("#tsimpan"); sama([t("#dapat"), "2 es teh" in t("#cmb")], ["Rp51.000", True], n + ": dua catatan dijumlah")
+        g.reload(); g.click("#cmb button >> nth=0"); g.fill("#um", "7000"); sama(g.input_value("#uj"), "", n + ": uang diubah, jumlah cup kosong"); g.click("#tsimpan"); sama(t("#dapat"), "Rp52.000", n + ": catatan diubah, bukan ditambah")
+        g.click("#mulai"); g.fill("#um", "9000"); g.click("#tsimpan"); g.click("#cmb button >> nth=0"); g.click("#thapus"); sama(t("#dapat"), "Rp52.000", n + ": catatan dihapus"); g.click("#undo"); sama(t("#dapat"), "Rp61.000", n + ": hapus dibatalkan"); g.click("#cmb button >> nth=0"); g.click("#thapus")
+        g.click("nav [data-t=laporan]"); sama("belum dihitung" in t("#daf"), True, n + ": laporan menandai belum dihitung")
+        g.click("nav [data-t=beranda]"); g.click("#kedua"); sama([t("#q"), g.input_value("#tot"), g.locator("[data-k='Tidak jualan']").count()], ["Setelah dihitung, dapat berapa?", "", 0], n + ": menutup tanpa bocoran jumlah")
+        g.fill("#tot", "47000"); g.click("#simpan"); sama([t("#dcj"), "Rp47.000, catatan Rp52.000" in t("#dci")], ["Kurang Rp5.000", True], n + ": kurang"); g.click("#dcu"); g.fill("#tot", "60000"); g.click("#simpan"); sama(t("#dcj"), "Lebih Rp8.000", n + ": lebih"); g.click("#dcu"); g.fill("#tot", "52000"); g.click("#simpan"); sama(t("#dcj"), "Uangnya pas", n + ": pas"); g.click("#dcek [data-tt]")
+        sama([t("#dapat"), g.is_visible("#kedua"), "Pas dengan catatan" in t("#kata")], ["Rp52.000", False, True], n + ": sudah ditutup"); g.click("#mulai"); sama(["2 es teh" in t("#rb"), "Hasil dihitung" in t("#rb")], [False, True], n + ": rincian hari")
+        g.click("#lanjut"); sama(t("#kedua"), "Tutup jualan", n + ": dibuka lagi"); sama(js("document.documentElement.scrollWidth"), 360, n + ": tidak melebar"); g.click("nav [data-t=catat]"); sama(js("document.documentElement.scrollWidth"), 360, n + ": layar tambah tidak melebar")
+    js("()=>{const r=HP.data.rec['2026-12-24'];r.masuk.push({i:'lain',t:Date.now(),r:8000});r.tot+=8000;HP.rev++;Lakubun.muatUlang()}"); g.fill("#um", "10000"); g.click("#tsimpan"); sama(t("#dapat"), "Rp70.000", "catatan dari HP lain tidak hilang")
+    js("()=>{const r=HP.data.rec['2026-12-24'];HP.data.rec['2026-12-23']=r;delete HP.data.rec['2026-12-24'];HP.rev++;Lakubun.muatUlang()}"); sama([t("#lupat"), t("#ht")], ["1 hari belum selesai dicatat", "Belum dicatat"], "kemarin lupa ditutup"); g.click("#lupab button"); sama(t("#q"), "Setelah dihitung, dapat berapa?", "kemarin bisa ditutup")
     # Akun Google
     g = buka(b, True, "TANPA=1;"); t = g.inner_text; js = g.evaluate
     g.click("#mulai"); sama(g.is_visible("#mgo"), True, "tanpa akun: diminta masuk"); g.click("#mgo"); sama(js("PANGGIL.pop()"), "masuk", "tombol masuk"); js("Lakubun.gagalMasuk('izin')"); sama("belum dicentang" in t("#merr"), True, "izin ditolak dijelaskan")
     sama(js("document.documentElement.scrollWidth"), 360, "layar masuk tidak melebar")
     g.click("#mlihat"); g.click("nav [data-t=catat]"); sama(g.is_visible("#rinci") or g.is_visible("#catat"), True, "contoh bisa dibuka tanpa akun"); js("Lakubun.kembali()"); g.click("#keluar")
-    g.click("nav [data-t=catat]"); js("()=>{AKUN.masuk=true;AKUN.tertunda=true;Lakubun.masuk()}"); sama(g.is_visible("#tot"), True, "setelah masuk langsung mencatat"); g.fill("#tot", "150000"); g.click("#simpan"); sama("Menunggu disalin" in t("#tersalin"), True, "keadaan salinan tampil")
+    g.click("nav [data-t=catat]"); js("()=>{AKUN.masuk=true;AKUN.tertunda=true;Lakubun.masuk()}"); sama(g.is_visible("#um"), True, "setelah masuk langsung mencatat"); g.click("#ttotal"); g.fill("#tot", "150000"); g.click("#simpan"); sama("Menunggu disalin" in t("#tersalin"), True, "keadaan salinan tampil")
     js("()=>{AKUN.keadaan='IZIN';Lakubun.akun()}"); g.click("nav [data-t=lainnya]"); sama([g.is_visible("#akm"), t("#akm")], [True, "Sambungkan lagi"], "izin dicabut: sambungkan lagi"); g.click("#akk"); sama("belum tersalin" in t("#dkt"), True, "peringatan sebelum keluar"); g.click("#dky"); sama(js("PANGGIL.pop()"), "keluar", "keluar akun")
     js("()=>{HP.data.bentrok={'2026-12-24':{mode:'total',tot:99000,kets:[],cat:''}};HP.rev++;Lakubun.muatUlang()}"); sama(t("#bedab").split("\n"), ["Rp150.000", "Rp99.000"], "dua HP berbeda ditanyakan"); g.click("#bedab [data-i='1']"); sama([t("#dapat"), g.is_visible("#beda"), js("JSON.stringify(HP.data.bentrok)")], ["Rp99.000", False, "{}"], "pilihan dipakai")
     k = b.new_context(viewport={"width": 360, "height": 740}); g = k.new_page(); g.add_init_script(TIRUAN); g.goto(HAL); g.wait_for_timeout(600); sama(g.is_visible("#intro"), True, "pembuka tampil"); g.wait_for_timeout(3000); sama([g.locator("#intro").count(), g.evaluate("window.SELESAI")], [0, 1], "pembuka selesai sendiri")

@@ -30,6 +30,7 @@ import com.google.android.gms.auth.api.identity.Identity
 import com.musacmyk.lakubun.awan.Akun
 import com.musacmyk.lakubun.data.Buku
 import com.musacmyk.lakubun.data.Hari
+import com.musacmyk.lakubun.data.IsiBuku
 import com.musacmyk.lakubun.ingat.Pengingat
 import com.musacmyk.lakubun.standar.Bagikan
 import com.musacmyk.lakubun.standar.Standar
@@ -217,7 +218,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun simpan(json: String, rev: Int): Int = runCatching { buku.simpan(JSONObject(json), rev) }.getOrDefault(Buku.GAGAL).also {
             if (it > 0) Akun.jadwalkan(this@MainActivity)
-            if (it > 0) runCatching { val h = Hari.jualan(LocalDateTime.now()); val rec = JSONObject(json).getJSONObject("rec"); for (d in listOf(h, h.minusDays(1))) if (rec.has(d.toString())) Pengingat.tutup(this@MainActivity, d) }
+            if (it > 0) runCatching { val h = Hari.jualan(LocalDateTime.now()); val isi = JSONObject(json); for (d in listOf(h, h.minusDays(1))) if (IsiBuku.ada(isi, d)) Pengingat.tutup(this@MainActivity, d) }
         }
 
         @JavascriptInterface fun tujuan(): String = this@MainActivity.tujuan

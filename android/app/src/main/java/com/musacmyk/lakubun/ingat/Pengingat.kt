@@ -105,16 +105,18 @@ object Pengingat {
         .setSmallIcon(R.drawable.ic_cup).setColor(0xFF0F4A38.toInt()).setContentIntent(buka(c, hari)).setAutoCancel(true)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
 
-    fun tanya(c: Context, hari: LocalDate, pesan: String = "Ketik angkanya saja, misalnya 195.") {
+    fun tanya(c: Context, hari: LocalDate, pesan: String? = null) {
+        val sementara = runCatching { IsiBuku.sementara(c.buku.muat().data, hari) }.getOrNull()
+        val isi = pesan ?: if (sementara == null) "Ketik angkanya saja, misalnya 195." else "Hitung uangnya, lalu ketik totalnya, misalnya 195."
         // Tanpa akun, catatan belum boleh diisi. Ketukan membuka layar masuk.
         if (!Akun.masuk(c)) return tampilkan(c, hari, dasar(c, hari).setContentTitle("Hari ini dapat berapa?")
             .setContentText("Ketuk untuk masuk dengan Google, lalu catat.").setPriority(NotificationCompat.PRIORITY_HIGH))
         val isian = RemoteInput.Builder(JAWABAN).setLabel("Contoh: 195").build()
         tampilkan(c, hari, dasar(c, hari)
-            .setContentTitle("${Hari.sebut(hari, Hari.jualan(LocalDateTime.now()))} dapat berapa?").setContentText(pesan)
+            .setContentTitle("${Hari.sebut(hari, Hari.jualan(LocalDateTime.now()))} dapat berapa?").setContentText(isi)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(NotificationCompat.Action.Builder(R.drawable.ic_cup, "Isi di sini", jawab(c, hari, false)).addRemoteInput(isian).setAllowGeneratedReplies(false).build())
-            .addAction(NotificationCompat.Action.Builder(R.drawable.ic_cup, "Tidak jualan", jawab(c, hari, true)).build()))
+            .apply { if (sementara == null) addAction(NotificationCompat.Action.Builder(R.drawable.ic_cup, "Tidak jualan", jawab(c, hari, true)).build()) })
     }
 
     fun kabari(c: Context, hari: LocalDate, judul: String, isi: String) = tampilkan(c, hari, dasar(c, hari)

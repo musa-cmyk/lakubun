@@ -7,6 +7,7 @@ import androidx.core.app.RemoteInput
 import com.musacmyk.lakubun.awan.Akun
 import com.musacmyk.lakubun.buku
 import com.musacmyk.lakubun.data.Angka
+import com.musacmyk.lakubun.data.IsiBuku
 import java.time.LocalDate
 
 class PenerimaAlarm : BroadcastReceiver() {
@@ -22,6 +23,12 @@ class PenerimaMulai : BroadcastReceiver() {
 }
 
 class PenerimaJawaban : BroadcastReceiver() {
+    private fun beda(c: Context, hari: LocalDate): String = when (val n = runCatching { IsiBuku.selisih(c.buku.muat().data, hari) }.getOrNull()) {
+        null -> ""
+        0L -> "Pas dengan catatan. "
+        else -> "${if (n < 0) "Kurang" else "Lebih"} ${Angka.rupiah(kotlin.math.abs(n))} dari catatan. "
+    }
+
     override fun onReceive(c: Context, i: Intent) {
         val hari = runCatching { LocalDate.parse(i.getStringExtra(Pengingat.HARI)) }.getOrNull() ?: return
         if (!Akun.masuk(c)) return Pengingat.tanya(c, hari)
@@ -33,7 +40,9 @@ class PenerimaJawaban : BroadcastReceiver() {
         if (hasil.getOrDefault(false)) Akun.jadwalkan(c)
         when {
             hasil.isFailure -> Pengingat.tanya(c, hari, "Gagal menyimpan. Cek sisa memori HP, lalu coba lagi.")
-            hasil.getOrThrow() -> Pengingat.kabari(c, hari, if (omset == null) "Tercatat libur" else "Tersimpan ${Angka.rupiah(omset)}", if (omset == null) "Selamat istirahat." else "Salah angka? Tekan Ubah.")
+            hasil.getOrThrow() -> Pengingat.kabari(c, hari, if (omset == null) "Tercatat libur" else "Tersimpan ${Angka.rupiah(omset)}", if (omset == null) "Selamat istirahat." else beda(c, hari) + "Salah angka? Tekan Ubah.")
+            omset == null && runCatching { IsiBuku.sementara(c.buku.muat().data, hari) }.getOrNull() != null ->
+                Pengingat.tanya(c, hari, "Hari itu sudah ada uang masuk. Ketik total setelah dihitung.")
             else -> Pengingat.kabari(c, hari, "Hari itu sudah tercatat", "Catatan lama tidak diganti. Tekan Ubah untuk mengubahnya.")
         }
     }
