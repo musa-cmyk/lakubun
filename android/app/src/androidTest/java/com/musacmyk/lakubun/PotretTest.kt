@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.musacmyk.lakubun.awan.Akun
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
 import com.musacmyk.lakubun.ingat.Pengingat
@@ -52,15 +53,21 @@ class PotretTest {
 
     @Test fun potret() {
         hp.executeShellCommand("mkdir -p /sdcard/Download/uji")
+        hp.executeShellCommand("cmd statusbar collapse")
         if (Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(c.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.cancelAll()
+        Akun.pakai(c, "uji@contoh.id")
         isi(dataContoh(false))
-        c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        Thread.sleep(5000) // pembuka
+        for (i in 1..3) {
+            c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            Thread.sleep(5000) // pembuka
+            if (hp.cari(By.text("Catat sekarang"), 12) != null) break
+        }
         ketuk("Catat sekarang")
         hp.cari(By.clazz("android.widget.EditText"))!!.click()
         hp.executeShellCommand("input text 195000")
+        if (hp.cari(By.text("Hujan"), 3) == null) hp.pressBack() // tertutup papan ketik
         ketuk("Hujan")
         foto("catat")
         hp.pressBack()

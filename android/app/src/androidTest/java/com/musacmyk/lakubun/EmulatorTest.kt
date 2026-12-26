@@ -11,6 +11,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.musacmyk.lakubun.awan.Akun
+import com.musacmyk.lakubun.awan.DriveGudang
+import com.musacmyk.lakubun.awan.Gudang
+import com.musacmyk.lakubun.awan.Salin
 import com.musacmyk.lakubun.data.Buku
 import com.musacmyk.lakubun.data.Hari
 import com.musacmyk.lakubun.data.IsiBuku
@@ -38,6 +42,7 @@ class EmulatorTest {
     private val hari get() = Hari.jualan(LocalDateTime.now())
 
     @Before fun kosongkan() {
+        if (Akun.email(c) != AKUN_UJI) Akun.pakai(c, AKUN_UJI)
         nm.cancelAll()
         val isi = c.buku.muat()
         c.buku.simpan(IsiBuku.kosong(), isi.rev)
@@ -52,10 +57,23 @@ class EmulatorTest {
 
     private fun sampai(syarat: () -> Boolean): Boolean { repeat(50) { if (syarat()) return true; Thread.sleep(200) }; return false }
 
-    private fun notif() = nm.activeNotifications.firstOrNull { it.packageName == c.packageName }?.notification
+    // Android bisa menambahkan notifikasi ringkasan kelompok milik aplikasi yang sama.
+    private fun notif() = nm.activeNotifications.firstOrNull { it.packageName == c.packageName && it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY == 0 }?.notification
+
+    /** Isi WebView di emulator kadang tidak terbaca alat uji setelah pembuka, jadi dibuka ulang sebelum dianggap gagal. */
+    private fun bukaSampai(teks: String): androidx.test.uiautomator.UiObject2? {
+        repeat(3) {
+            bukaAplikasi()
+            Thread.sleep(4500) // pembuka
+            hp.cari(By.textContains(teks), 12)?.let { return it }
+        }
+        return tunggu(teks)
+    }
+
+    @org.junit.After fun tutupPanel() { hp.executeShellCommand("cmd statusbar collapse") }
 
     private fun jawab(teks: String) {
-        assertTrue(sampai { notif()?.actions?.firstOrNull()?.remoteInputs != null })
+        assertTrue("notifikasi: ${nm.activeNotifications.map { it.packageName + it.notification.actions?.size }}", sampai { notif()?.actions?.firstOrNull()?.remoteInputs != null })
         val aksi = notif()!!.actions[0]
         val i = Intent()
         RemoteInput.addResultsToIntent(aksi.remoteInputs, i, Bundle().apply { putCharSequence(aksi.remoteInputs[0].resultKey, teks) })
@@ -103,21 +121,73 @@ class EmulatorTest {
     }
 
     @Test fun halaman_mencatat_dan_ikut_berubah() {
-        bukaAplikasi()
-        assertNotNull(tunggu("Catat sekarang"))
+        assertNotNull(bukaSampai("Catat sekarang"))
         foto("3-beranda")
         // Jawaban dari notifikasi selagi halaman terbuka langsung terlihat.
         c.buku.tambah(hari, 195_000)
         assertNotNull(tunggu("Lihat rincian"))
         foto("4-terisi")
-        bukaAplikasi() // WebView di emulator Android 16 tidak melaporkan kartu yang baru muncul ke alat uji
-        Thread.sleep(5000) // pembuka
-        assertNotNull(tunggu("Atur jam"))
+        assertNotNull(bukaSampai("Atur jam"))
         hp.cari(By.textContains("Atur jam"))!!.click()
         assertNotNull(tunggu("Nyalakan pengingat"))
         foto("5-pengingat")
         hp.pressBack()
         assertNotNull(tunggu("Lihat rincian"))
+    }
+
+    @Test fun tanpa_akun_diminta_masuk() {
+        Akun.keluar(c)
+        Pengingat.tanya(c, hari)
+        assertTrue(sampai { notif() != null })
+        assertTrue(notif()!!.actions.isNullOrEmpty())
+        nm.cancelAll()
+        assertNotNull(bukaSampai("Catat sekarang"))
+        hp.cari(By.textContains("Catat sekarang"))!!.click()
+        assertNotNull(tunggu("Masuk dengan Google"))
+        foto("6-masuk")
+    }
+
+    @Test fun catatan_tiap_akun_terpisah() {
+        c.buku.tambah(hari, 11_000)
+        Akun.pakai(c, "lain@contoh.id")
+        assertFalse(IsiBuku.ada(c.buku.muat().data, hari))
+        Akun.keluar(c)
+        Akun.pakai(c, AKUN_UJI)
+        assertTrue(IsiBuku.ada(c.buku.muat().data, hari))
+    }
+
+    /** Drive tiruan dengan dua HP: tidak ada catatan yang hilang dan berkas kembar disatukan. */
+    @Test fun dua_hp_lewat_drive_tiruan() {
+        val berkas = linkedMapOf<String, String>(); val namaBerkas = mutableMapOf<String, String>()
+        val drive = object : Gudang {
+            override fun cari() = berkas.keys.filter { namaBerkas[it] == DriveGudang.NAMA }
+            override fun baca(id: String) = berkas.getValue(id)
+            override fun buat(isi: String): String { val i = isi; return simpanBaru(i) }
+            private fun simpanBaru(i: String) = "f${berkas.size}".also { k -> berkas[k] = i; namaBerkas[k] = DriveGudang.NAMA }
+            override fun tulis(id: String, isi: String) { berkas[id] = isi }
+            override fun namai(id: String, nama: String) { namaBerkas[id] = nama }
+        }
+        val d = File(c.cacheDir, "dua").apply { deleteRecursively(); mkdirs() }
+        val a = Buku(File(d, "a.json")); val b = Buku(File(d, "b.json"))
+        val sa = Salin(a, drive, File(d, "ax")); val sb = Salin(b, drive, File(d, "bx"))
+        a.tambah(hari, 1_000); sa.jalan()
+        b.tambah(hari.minusDays(1), 2_000); sb.jalan(); sa.jalan()
+        for (x in listOf(a, b)) assertEquals(2, x.muat().data.getJSONObject("rec").length())
+        val kembar = drive.buat(IsiBuku.kosong().also { IsiBuku.tambah(it, hari.minusDays(2), 3_000) }.toString())
+        sa.jalan(); sb.jalan()
+        for (x in listOf(a, b)) assertEquals(3, x.muat().data.getJSONObject("rec").length())
+        assertEquals(1, drive.cari().size); assertTrue(namaBerkas[kembar] != DriveGudang.NAMA)
+        berkas[drive.cari()[0]] = "rusak"
+        assertTrue(runCatching { sa.jalan() }.isFailure)
+        assertEquals("rusak", berkas[drive.cari()[0]])
+        assertEquals(3, a.muat().data.getJSONObject("rec").length())
+    }
+
+    companion object {
+        private const val AKUN_UJI = "uji@contoh.id"
+
+        /** Sesaat setelah dipasang, Android menghapus notifikasi aplikasi itu (alasan 5, paket berubah). Di emulator lambat datangnya terlambat. */
+        @org.junit.BeforeClass @JvmStatic fun tungguPemasangan() = Thread.sleep(12_000)
     }
 
     @Test fun revisi_lama_ditolak() {

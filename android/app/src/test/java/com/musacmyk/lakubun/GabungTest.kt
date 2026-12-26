@@ -1,0 +1,62 @@
+package com.musacmyk.lakubun
+
+import com.musacmyk.lakubun.awan.Gabung
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GabungTest {
+    private fun o(s: String) = JSONObject(s)
+    private fun rec(vararg r: Pair<String, String>) = o("{\"v\":2,\"rec\":{" + r.joinToString(",") { "\"${it.first}\":${it.second}" } + "}}")
+    private fun hari(tot: Int, u: Int = 0) = "{\"tot\":$tot,\"u\":$u}"
+    private fun JSONObject.tot(d: String) = getJSONObject("rec").getJSONObject(d).getInt("tot")
+
+    @Test fun urutan_kunci_dan_jenis_angka_tidak_berpengaruh() {
+        assertEquals(Gabung.kanon(o("{\"a\":1,\"b\":[2.0,null]}")), Gabung.kanon(o("{\"b\":[2,null],\"a\":1.0}")))
+    }
+
+    @Test fun hp_baru_mengambil_semua_dari_drive() {
+        val awan = rec("2026-12-01" to hari(100), "2026-12-02" to hari(200)).put("usaha", "Es Teh")
+        val h = Gabung.tiga(rec(), awan, rec())
+        assertEquals(Gabung.untukBanding(awan), Gabung.untukBanding(h))
+    }
+
+    @Test fun hari_berbeda_dari_dua_hp_tergabung() {
+        val b = rec("1" to hari(1))
+        val h = Gabung.tiga(rec("1" to hari(1), "2" to hari(2)), rec("1" to hari(1), "3" to hari(3)), b)
+        assertEquals(3, h.getJSONObject("rec").length())
+        assertFalse(h.has("bentrok"))
+    }
+
+    @Test fun hapus_dan_ubah_di_satu_tempat_diikuti() {
+        val b = rec("1" to hari(1), "2" to hari(2), "3" to hari(3))
+        val h = Gabung.tiga(rec("1" to hari(10), "2" to hari(2), "3" to hari(3)), rec("1" to hari(1), "3" to hari(30)), b)
+        assertEquals(10, h.tot("1")); assertEquals(30, h.tot("3")); assertFalse(h.getJSONObject("rec").has("2"))
+    }
+
+    @Test fun hari_sama_diubah_di_dua_hp_menyimpan_keduanya() {
+        val h = Gabung.tiga(rec("1" to hari(10, 5)), rec("1" to hari(20, 9)), rec("1" to hari(1)))
+        assertEquals(20, h.tot("1"))
+        assertEquals(10, h.getJSONObject("bentrok").getJSONObject("1").getInt("tot"))
+        // Setelah dipilih di satu HP, HP lain ikut dan tidak bertanya lagi.
+        val pilih = o(h.toString()).apply { remove("bentrok") }
+        assertFalse(Gabung.tiga(h, pilih, h).has("bentrok"))
+        assertFalse(Gabung.tiga(pilih, h, h).has("bentrok"))
+    }
+
+    @Test fun dihapus_di_satu_diubah_di_lain_tetap_ada() {
+        assertEquals(20, Gabung.tiga(rec(), rec("1" to hari(20)), rec("1" to hari(1))).tot("1"))
+    }
+
+    @Test fun isi_sama_jam_beda_bukan_bentrok() {
+        assertFalse(Gabung.tiga(rec("1" to hari(5, 1)), rec("1" to hari(5, 9)), rec()).has("bentrok"))
+    }
+
+    @Test fun pengaturan_mengikuti_yang_berubah_dan_std_tetap_milik_hp() {
+        val b = rec().put("usaha", "A").put("jenis", 1)
+        val h = Gabung.tiga(rec().put("usaha", "A").put("jenis", 2).put("std", o("{\"tawar\":1}")), rec().put("usaha", "B").put("jenis", 1).put("std", o("{}")), b)
+        assertEquals("B", h.getString("usaha")); assertEquals(2, h.getInt("jenis")); assertTrue(h.getJSONObject("std").has("tawar"))
+    }
+}

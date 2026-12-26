@@ -5,7 +5,8 @@ from playwright.sync_api import sync_playwright
 HAL = (pathlib.Path(__file__).parent.parent / "android/app/src/main/assets/web/index.html").as_uri()
 TIRUAN = """(()=>{const p=JSON.parse(localStorage.getItem('hp')||'{"rev":0,"data":{"v":2,"rec":{}}}'),tulis=()=>localStorage.setItem('hp',JSON.stringify(p));
 window.HP=p;window.PANGGIL=[];let ingat={aktif:false,jam:'20:00',izin:true};window.INFOHP={info:null,rilis:null};
-window.LakubunAndroid={muat:()=>JSON.stringify(p),simpan:(j,r)=>{if(window.PENUH)return -2;if(r!==p.rev)return -1;p.data=JSON.parse(j);p.rev++;tulis();return p.rev},tujuan:()=>window.TUJUAN||'',aplikasi:()=>'{"versi":"0.10.5","ukuran":"2,1 MB"}',info:()=>JSON.stringify(INFOHP),periksa:x=>PANGGIL.push('periksa'+x),
+let ak=window.AKUN={masuk:!window.TANPA,email:'uji@contoh.id',keadaan:'OK',terakhir:1798120000000,tertunda:false};
+window.LakubunAndroid={akun:()=>JSON.stringify(window.AKUN),masuk:()=>PANGGIL.push('masuk'),keluarAkun:()=>PANGGIL.push('keluar'),salinSekarang:()=>PANGGIL.push('salin'),pembukaSelesai:()=>{window.SELESAI=1},muat:()=>JSON.stringify(p),simpan:(j,r)=>{if(window.PENUH)return -2;if(r!==p.rev)return -1;p.data=JSON.parse(j);p.rev++;tulis();return p.rev},tujuan:()=>window.TUJUAN||'',aplikasi:()=>'{"versi":"0.10.5","ukuran":"2,1 MB"}',info:()=>JSON.stringify(INFOHP),periksa:x=>PANGGIL.push('periksa'+x),
 ingat:()=>JSON.stringify(ingat),aturIngat:(a,j)=>{ingat={...ingat,aktif:a,jam:j}},pengaturanHp:()=>PANGGIL.push('hp'),buka:u=>PANGGIL.push(u),bagikanTeks:t=>PANGGIL.push(t),bagikanLink:()=>PANGGIL.push('link'),bagikanApk:()=>PANGGIL.push('apk'),cadangkan:t=>PANGGIL.push(t),pilihCadangan:()=>PANGGIL.push("pilih")}})();"""
 galat = []
 
@@ -18,7 +19,7 @@ def buka(b, android, awal=""):
     g = k.new_page()
     g.on("pageerror", lambda e: galat.append(str(e)) or print("GALAT", e))
     g.clock.install(time=D.datetime(2026, 12, 24, 14, 0, tzinfo=D.timezone.utc))
-    g.add_init_script("sessionStorage.setItem('lakubun-buka','1');" + (TIRUAN if android else "") + awal)
+    g.add_init_script("sessionStorage.setItem('lakubun-buka','1');" + awal + (TIRUAN if android else ""))
     g.goto(HAL)
     return g
 
@@ -30,6 +31,9 @@ with sync_playwright() as p:
         g.fill("#tot", "195"); g.click('[data-k="Hujan"]'); g.click('[data-k="Buka setengah hari"]'); g.fill("#belanja", "90000"); g.click("#simpan"); g.click("#ya")
         sama(t("#dapat"), "Rp195.000", n + ": 195 menjadi Rp195.000")
         g.reload(); sama(t("#dapat"), "Rp195.000", n + ": tetap ada setelah dibuka lagi")
+        g.click("nav [data-t=lainnya]"); g.fill("#tbn", "Gorengan <b>"); g.click("#tbf button"); sama("Gorengan <b>" in t("#jl"), True, n + ": tambah yang dijual")
+        g.click("nav [data-t=beranda]"); g.click("#mulai"); g.click("#ubah"); sama(["gorengan <b>" in t("#tth"), g.locator("#form input[inputmode=numeric]").count(), g.input_value("#tot")], [True, 2, "195.000"], n + ": tetap satu angka"); g.click("#simpan")
+        g.click("nav [data-t=lainnya]"); g.click("#jl [data-h='3']"); sama("Gorengan" in t("#jl"), False, n + ": hapus yang dijual"); g.click("nav [data-t=beranda]")
         g.click("#mulai"); sama("Hujan, Buka setengah hari" in t("#rinci"), True, n + ": dua kondisi")
         g.click("#hapus"); g.click("#undo"); sama(t("#dapat"), "Rp195.000", n + ": hapus dibatalkan")
         g.click("nav [data-t=lainnya]"); g.click("#contoh"); sama("turun" in t("#sb"), True, n + ": saran di data contoh"); g.click("#keluar"); sama(t("#dapat"), "Rp195.000", n + ": contoh tidak mengubah catatan")
@@ -51,5 +55,14 @@ with sync_playwright() as p:
     js("Lakubun.buka('2026-12-23')"); sama(t("#ru"), "Rp50.000", "membuka hari dari notifikasi")
     js("PENUH=1"); g.click("#ubah"); g.fill("#tot", "60000"); g.click("#simpan"); sama("Gagal menyimpan" in t("#toast"), True, "memori penuh diberitahukan")
     g = buka(b, True, "TUJUAN='2026-12-23';"); sama(g.inner_text("#q"), "Kemarin dapat berapa?", "notifikasi membuka hari yang kosong")
+    # Akun Google
+    g = buka(b, True, "TANPA=1;"); t = g.inner_text; js = g.evaluate
+    g.click("#mulai"); sama(g.is_visible("#mgo"), True, "tanpa akun: diminta masuk"); g.click("#mgo"); sama(js("PANGGIL.pop()"), "masuk", "tombol masuk"); js("Lakubun.gagalMasuk('izin')"); sama("belum dicentang" in t("#merr"), True, "izin ditolak dijelaskan")
+    sama(js("document.documentElement.scrollWidth"), 360, "layar masuk tidak melebar")
+    g.click("#mlihat"); g.click("nav [data-t=catat]"); sama(g.is_visible("#rinci") or g.is_visible("#catat"), True, "contoh bisa dibuka tanpa akun"); js("Lakubun.kembali()"); g.click("#keluar")
+    g.click("nav [data-t=catat]"); js("()=>{AKUN.masuk=true;AKUN.tertunda=true;Lakubun.masuk()}"); sama(g.is_visible("#tot"), True, "setelah masuk langsung mencatat"); g.fill("#tot", "150000"); g.click("#simpan"); sama("Menunggu disalin" in t("#tersalin"), True, "keadaan salinan tampil")
+    js("()=>{AKUN.keadaan='IZIN';Lakubun.akun()}"); g.click("nav [data-t=lainnya]"); sama([g.is_visible("#akm"), t("#akm")], [True, "Sambungkan lagi"], "izin dicabut: sambungkan lagi"); g.click("#akk"); sama("belum tersalin" in t("#dkt"), True, "peringatan sebelum keluar"); g.click("#dky"); sama(js("PANGGIL.pop()"), "keluar", "keluar akun")
+    js("()=>{HP.data.bentrok={'2026-12-24':{mode:'total',tot:99000,kets:[],cat:''}};HP.rev++;Lakubun.muatUlang()}"); sama(t("#bedab").split("\n"), ["Rp150.000", "Rp99.000"], "dua HP berbeda ditanyakan"); g.click("#bedab [data-i='1']"); sama([t("#dapat"), g.is_visible("#beda"), js("JSON.stringify(HP.data.bentrok)")], ["Rp99.000", False, "{}"], "pilihan dipakai")
+    k = b.new_context(viewport={"width": 360, "height": 740}); g = k.new_page(); g.add_init_script(TIRUAN); g.goto(HAL); g.wait_for_timeout(600); sama(g.is_visible("#intro"), True, "pembuka tampil"); g.wait_for_timeout(3000); sama([g.locator("#intro").count(), g.evaluate("window.SELESAI")], [0, 1], "pembuka selesai sendiri")
     b.close()
 print("GAGAL:" if galat else "Semua lolos", *galat, sep="\n"); sys.exit(bool(galat))

@@ -1,0 +1,67 @@
+package com.musacmyk.lakubun.awan
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.math.BigDecimal
+
+/** Menggabungkan isi HP dan isi Drive dengan acuan isi terakhir yang pernah sama. Murni, tanpa Android. */
+object Gabung {
+    /** Bentuk teks yang sama untuk isi yang sama, apa pun urutan kuncinya. */
+    fun kanon(x: Any?): String = when (x) {
+        null, JSONObject.NULL -> "null"
+        is JSONObject -> x.keys().asSequence().toList().sorted().joinToString(",", "{", "}") { JSONObject.quote(it) + ":" + kanon(x.get(it)) }
+        is JSONArray -> (0 until x.length()).joinToString(",", "[", "]") { kanon(x.get(it)) }
+        is Number -> BigDecimal(x.toString()).let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
+        else -> JSONObject.quote(x.toString())
+    }
+
+    private fun salin(o: JSONObject) = JSONObject(o.toString())
+
+    /** Jam ubah tidak dihitung sebagai perbedaan isi. */
+    private fun isi(x: Any?): String = if (x is JSONObject) kanon(salin(x).apply { remove("u") }) else kanon(x)
+
+    /** Isi tanpa penanda milik satu HP, untuk menentukan perlu tidaknya mengunggah. */
+    fun untukBanding(o: JSONObject): String = kanon(salin(o).apply { remove("std") })
+
+    private fun kunci(vararg o: JSONObject) = o.flatMap { it.keys().asSequence().toList() }.toSortedSet()
+
+    private fun bagian(o: JSONObject, nama: String) = o.optJSONObject(nama) ?: JSONObject()
+
+    /**
+     * Hari yang hanya berubah di satu tempat mengikuti yang berubah. Hari yang diubah di dua tempat memakai yang terbaru,
+     * dan versi satunya disimpan di "bentrok" supaya pemilik yang memilih.
+     */
+    fun tiga(hp: JSONObject, awan: JSONObject, acuan: JSONObject): JSONObject {
+        val hasil = JSONObject().put("v", 2)
+        val rec = JSONObject()
+        val baru = JSONObject()
+        val rh = bagian(hp, "rec"); val ra = bagian(awan, "rec"); val rb = bagian(acuan, "rec")
+        for (d in kunci(rh, ra)) {
+            val h = rh.opt(d); val a = ra.opt(d); val b = rb.opt(d)
+            when {
+                isi(h) == isi(a) || isi(a) == isi(b) -> h
+                isi(h) == isi(b) -> a
+                h == null -> a // dihapus di satu tempat, diubah di tempat lain: yang berisi dipertahankan
+                a == null -> h
+                else -> {
+                    val hpMenang = (h as? JSONObject)?.optLong("u") ?: 0L >= ((a as? JSONObject)?.optLong("u") ?: 0L)
+                    baru.put(d, if (hpMenang) a else h)
+                    if (hpMenang) h else a
+                }
+            }?.let { rec.put(d, it) }
+        }
+        hasil.put("rec", rec)
+        val bh = bagian(hp, "bentrok"); val ba = bagian(awan, "bentrok"); val bb = bagian(acuan, "bentrok")
+        val bentrok = JSONObject()
+        for (d in kunci(bh, ba, baru)) {
+            val x = baru.opt(d) ?: if (isi(bh.opt(d)) == isi(bb.opt(d))) ba.opt(d) else bh.opt(d)
+            if (x != null && rec.has(d) && isi(x) != isi(rec.get(d))) bentrok.put(d, x)
+        }
+        if (bentrok.length() > 0) hasil.put("bentrok", bentrok)
+        for (k in kunci(hp, awan) - setOf("v", "rec", "bentrok", "std")) {
+            (if (isi(hp.opt(k)) == isi(acuan.opt(k))) awan.opt(k) ?: hp.opt(k) else hp.opt(k) ?: awan.opt(k))?.let { hasil.put(k, it) }
+        }
+        (hp.opt("std") ?: awan.opt("std"))?.let { hasil.put("std", it) }
+        return hasil
+    }
+}
