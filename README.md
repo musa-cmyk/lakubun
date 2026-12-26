@@ -17,14 +17,15 @@ Isi layar pada gambar adalah data contoh.
 
 ## Tampilan lain
 
-| Catat di sela jualan | Untung per cup | Tema gelap |
-|:---:|:---:|:---:|
-| <img src="docs/gambar/berkala.webp" alt="Beranda dengan jumlah sementara dan daftar uang masuk beserta jamnya" width="220"> | <img src="docs/gambar/untung.webp" alt="Penghitung untung per cup dari modal bahan" width="220"> | <img src="docs/gambar/gelap.webp" alt="Beranda dalam tema gelap" width="220"> |
+| Catat di sela jualan | Bon pembeli | Untung per cup | Tema gelap |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/gambar/berkala.webp" alt="Beranda dengan jumlah sementara dan daftar uang masuk beserta jamnya" width="200"> | <img src="docs/gambar/bon.webp" alt="Daftar bon pembeli dengan nama, jumlah, dan sejak kapan" width="200"> | <img src="docs/gambar/untung.webp" alt="Penghitung untung per cup dari modal bahan" width="200"> | <img src="docs/gambar/gelap.webp" alt="Beranda dalam tema gelap" width="200"> |
 
 ## Fitur
 
 - Uang masuk bisa dicatat setiap ada pembeli, dengan mengetik uangnya atau jumlah cup. Saat tutup, hitung uangnya, lalu Lakubun memberi tahu pas, kurang, atau lebih
 - Yang tidak sempat mencatat di sela jualan cukup mengisi totalnya sekali
+- Bon pembeli: siapa yang bon, berapa, dan sejak kapan. Bisa dibayar lunas atau sebagian, bon lama bisa dimasukkan, dan rekapnya bisa dikirim
 - Pengingat saat tutup, dan sekali lagi besok pagi jika masih kosong
 - Kondisi jualan, belanja bahan, dan catatan bebas untuk tiap hari
 - Laporan 7 hari dan per bulan, serta saran saat omset turun

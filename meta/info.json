@@ -2,6 +2,17 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-26-bon",
+      "type": "update",
+      "title": "Catat bon pembeli",
+      "body": "Saat mencatat, pilih Bon dulu, lalu isi nama dan jumlahnya. Lihat siapa saja yang belum bayar di Beranda. Bon bisa dibayar lunas atau sebagian. Bon lama juga bisa dimasukkan: buka Lainnya, Buka bon, Tambah bon, lalu pilih tanggalnya.",
+      "url": "",
+      "date": "2026-12-26",
+      "minVersion": "1.0.25",
+      "maxVersion": "",
+      "pinned": false
+    },
+    {
       "id": "2026-12-26-berkala",
       "type": "update",
       "title": "Catat di sela jualan",
