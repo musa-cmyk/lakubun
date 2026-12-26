@@ -27,7 +27,7 @@ def main():
         hp = lambda n, gaya="": f'<div class="hp" style="{gaya}"><img src="{foto(n)}"></div>'
         simpan(f'<div id="b"><div id="k">{cup}</div><h1>Lakubun</h1><p>Catatan penjualan harian untuk pedagang kecil. Cukup satu angka sehari.</p>' + hp("beranda", "position:absolute;width:400px;left:840px;top:70px;transform:rotate(-4deg)") + hp("laporan", "position:absolute;width:400px;left:1165px;top:150px;transform:rotate(4deg)") + "</div>", "#b", "banner", 1600)
         simpan('<div id="t">Unduh untuk Android</div>', "#t", "unduh", 640)
-        for n in ("berkala", "catat", "beranda", "laporan", "untung", "gelap"):
+        for n in ("berkala", "bon", "catat", "beranda", "laporan", "untung", "gelap"):
             simpan(f'<div class="l">{hp(n)}</div>', ".l", n, 560)
         # Hanya bagian notifikasi Lakubun yang ditampilkan; notifikasi sistem emulator di bawahnya dipotong.
         simpan(f'<div class="n"><div>{cup}<section><img src="{foto("notifikasi")}"></section></div></div>', ".n", "notifikasi", 560)

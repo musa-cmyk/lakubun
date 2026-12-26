@@ -45,7 +45,10 @@ class PotretTest {
                 .put("kets", JSONArray().apply { if (hujan) put("Hujan"); if (i == 4) put("Buka setengah hari") }))
         }
         fun bahan(h: Int, n: Int) = JSONObject().put("h", h).put("c", n)
-        return IsiBuku.kosong().put("rec", rec).put("usaha", "Es Teh Contoh").put("std", JSONObject().put("tawar", 1).put("ajak", "jangan"))
+        val bon = JSONObject()
+        for ((i, y) in listOf(Triple("Bu Sri", 25000, 9L), Triple("Pak Joko", 18000, 4L), Triple("Mas Agus", 10000, 1L), Triple("Mbak Rin", 7000, 0L)).withIndex())
+            bon.put("b$i", JSONObject().put("n", y.first).put("r", y.second).put("t", i + 1).put("h", hari.minusDays(y.third).toString()))
+        return IsiBuku.kosong().put("rec", rec).put("bon", bon).put("usaha", "Es Teh Contoh").put("std", JSONObject().put("tawar", 1).put("ajak", "jangan"))
             .put("modal", JSONObject().put("h", 3000).put("b", JSONArray().put(bahan(10000, 50)).put(bahan(18000, 45)).put(bahan(10000, 40)).put(bahan(30000, 50))))
     }
 
@@ -90,6 +93,9 @@ class PotretTest {
         assertNotNull(hp.cari(By.text("Lihat rincian")))
         Thread.sleep(5000)
         foto("beranda")
+        ketuk("Lihat semua")
+        foto("bon")
+        hp.pressBack()
         ketuk("Laporan")
         foto("laporan")
         ketuk("Untung")

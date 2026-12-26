@@ -24,7 +24,9 @@ object IsiBuku {
     /** Hasil dihitung dikurangi catatan di sela jualan, atau null kalau tidak ada yang bisa dibandingkan. */
     fun selisih(data: JSONObject, hari: LocalDate): Long? {
         val r = hari(data, hari)?.takeIf { it.optInt("sem") != 1 } ?: return null
-        val m = r.optJSONArray("masuk")?.takeIf { it.length() > 0 } ?: return null
+        val m = r.optJSONArray("masuk")?: return null
+        // Bayaran bon saja belum bisa dibandingkan, karena uang jualannya tidak dicatat di sela jualan.
+        if ((0 until m.length()).none { !m.getJSONObject(it).has("b") }) return null
         return r.optLong("tot") - (0 until m.length()).sumOf { m.getJSONObject(it).optLong("r") }
     }
 

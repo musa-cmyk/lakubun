@@ -28,7 +28,7 @@ class Salin(private val buku: Buku, private val gudang: Gudang, private val berk
         return Gabung.untukBanding(hasil)
     }
 
-    private fun kosong(o: JSONObject) = (o.optJSONObject("rec")?.length() ?: 0) == 0 && o.optString("usaha").isEmpty()
+    private fun kosong(o: JSONObject) = (o.optJSONObject("rec")?.length() ?: 0) == 0 && (o.optJSONObject("bon")?.length() ?: 0) == 0 && o.optString("usaha").isEmpty()
 
     private fun acuan(id: String): JSONObject = runCatching {
         JSONObject(berkasAcuan.readText()).takeIf { it.getString("id") == id }?.getJSONObject("data")

@@ -79,4 +79,21 @@ class GabungTest {
     @Test fun semua_uang_masuk_dihapus_hari_kosong_lagi() {
         assertFalse(Gabung.tiga(rec("1" to buka("b" to 7)), rec("1" to buka("a" to 5)), rec("1" to buka("a" to 5, "b" to 7))).getJSONObject("rec").has("1"))
     }
+
+    private fun bon(vararg b: Pair<String, Int>) = rec().put("bon", JSONObject().apply { b.forEach { put(it.first, JSONObject().put("n", "Bu Sri").put("r", it.second).put("t", 1).put("h", "2026-12-24")) } })
+    private fun JSONObject.isiBon() = getJSONObject("bon").let { b -> b.keys().asSequence().associateWith { b.getJSONObject(it).getInt("r") } }
+
+    @Test fun bon_dan_bayaran_dari_dua_hp_disatukan() {
+        val h = Gabung.tiga(bon("a" to 20000, "b" to 5000), bon("a" to 20000, "c" to -8000), bon("a" to 20000))
+        assertEquals(mapOf("a" to 20000, "b" to 5000, "c" to -8000), h.isiBon())
+    }
+
+    @Test fun bon_yang_dihapus_di_satu_hp_ikut_hilang() {
+        assertEquals(mapOf("b" to 5000), Gabung.tiga(bon("b" to 5000), bon("a" to 20000, "b" to 5000), bon("a" to 20000, "b" to 5000)).isiBon())
+        assertEquals(0, Gabung.tiga(bon(), bon("a" to 1000), bon("a" to 1000)).isiBon().size)
+    }
+
+    @Test fun hp_dengan_versi_lama_tidak_menghapus_bon() {
+        assertEquals(mapOf("a" to 20000), Gabung.tiga(bon("a" to 20000), rec(), rec()).isiBon())
+    }
 }
