@@ -2,6 +2,17 @@
   "schema": 1,
   "announcements": [
     {
+      "id": "2026-12-26-tampilan-hijau",
+      "type": "update",
+      "title": "Tampilan baru dan masuk dengan Google",
+      "body": "Tampilan sekarang hijau, putih, dan oranye. Sebelum mencatat, masuk sekali dengan akun Google supaya catatanmu tersimpan di Google Drive-mu sendiri. Catatan lama tetap ada. Mencatat tetap satu angka sehari.",
+      "url": "",
+      "date": "2026-12-26",
+      "minVersion": "1.0.12",
+      "maxVersion": "",
+      "pinned": false
+    },
+    {
       "id": "2026-12-25-selamat-datang",
       "type": "info",
       "title": "Selamat datang di Lakubun",
