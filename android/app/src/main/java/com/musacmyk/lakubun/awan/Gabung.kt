@@ -81,7 +81,15 @@ object Gabung {
             if (x != null && rec.has(d) && isi(x) != isi(rec.get(d))) bentrok.put(d, x)
         }
         if (bentrok.length() > 0) hasil.put("bentrok", bentrok)
-        for (k in kunci(hp, awan) - setOf("v", "rec", "bentrok", "std")) {
+        // Bon pembeli digabung per catatan, jadi bon dan bayaran dari dua HP tidak saling menimpa.
+        val oh = bagian(hp, "bon"); val oa = bagian(awan, "bon"); val ob = bagian(acuan, "bon")
+        val bon = JSONObject()
+        for (i in kunci(oh, oa)) {
+            val h = oh.opt(i); val a = oa.opt(i); val b = ob.opt(i)
+            (if (isi(h) == isi(b)) a else if (isi(a) == isi(b)) h else h ?: a)?.let { bon.put(i, it) }
+        }
+        if (bon.length() > 0 || hp.has("bon") || awan.has("bon")) hasil.put("bon", bon)
+        for (k in kunci(hp, awan) - setOf("v", "rec", "bentrok", "std", "bon")) {
             (if (isi(hp.opt(k)) == isi(acuan.opt(k))) awan.opt(k) ?: hp.opt(k) else hp.opt(k) ?: awan.opt(k))?.let { hasil.put(k, it) }
         }
         (hp.opt("std") ?: awan.opt("std"))?.let { hasil.put("std", it) }
