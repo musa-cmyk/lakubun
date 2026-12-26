@@ -45,6 +45,8 @@ class MainActivity : Activity() {
     private var siap = false
     private var dasar: FrameLayout? = null
     private var calon: String? = null
+    private var tema = "hp"
+    private var diPembuka = true
     @Volatile private var tujuan = ""
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -89,11 +91,18 @@ class MainActivity : Activity() {
 
     /** Hijau penuh selama pembuka, lalu mengikuti tema halaman. */
     private fun warnaTepi(pembuka: Boolean) {
-        val gelap = pembuka || resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        diPembuka = pembuka
+        val temaGelap = when (tema) {
+            "gelap" -> true
+            "terang" -> false
+            else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        val gelap = pembuka || temaGelap
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !gelap; isAppearanceLightNavigationBars = !gelap }
         if (pembuka) return
-        dasar?.setBackgroundColor(getColor(R.color.latar))
-        web.setBackgroundColor(getColor(R.color.latar))
+        val latar = getColor(if (temaGelap) R.color.latar_gelap else R.color.latar_terang)
+        dasar?.setBackgroundColor(latar)
+        web.setBackgroundColor(latar)
     }
 
     override fun onSaveInstanceState(b: Bundle) {
@@ -225,6 +234,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun keluarAkun() { thread { runCatching { Akun.keluar(applicationContext) }.onFailure { pesan("Gagal keluar. Cek sisa memori HP.") } } }
 
         @JavascriptInterface fun salinSekarang() = Akun.salinSekarang(this@MainActivity)
+
+        /** "hp", "terang", atau "gelap". Pilihannya disimpan halaman; di sini hanya mewarnai tepi layar. */
+        @JavascriptInterface fun tema(pilihan: String) = runOnUiThread { tema = pilihan; warnaTepi(pembuka = diPembuka) }
 
         @JavascriptInterface fun pembukaSelesai() = runOnUiThread { warnaTepi(pembuka = false) }
 

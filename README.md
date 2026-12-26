@@ -31,6 +31,7 @@ Isi layar pada gambar adalah data contoh.
 - Ganti HP cukup masuk lagi. Kalau dua HP mencatat hari yang sama, keduanya disimpan dan pengguna memilih yang benar
 - Daftar yang dijual, misalnya es teh, kopi saset, dan snack, tetapi mencatatnya tetap satu angka
 - Cadangan, rekap untuk WhatsApp, dan kirim aplikasi ke teman
+- Tema terang, gelap, atau mengikuti HP
 - Tanpa iklan dan pelacakan. Pembuat aplikasi tidak bisa melihat catatan siapa pun, lihat [kebijakan privasi](https://musa-cmyk.github.io/lakubun/privasi.html)
 
 ## Cara memasang
